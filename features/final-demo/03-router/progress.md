@@ -31,14 +31,14 @@
 - Notes: tsc clean. Both pure modules verified to have zero imports. Rule and fold read and confirmed against the plan: mean of last 5, probe samples + allowance, `<=` fits, no estimate -> local, no budget -> offload.
 
 ## Task 6 — The background monitor
-- Status: in progress
+- Status: completed
 - Started: 2026-11-27 20:41:00
-- Completed: —
-- Notes: —
+- Completed: 2026-11-28 12:17:36
+- Notes: tsc clean. Sent back once: the AppState listener was registered before the config read resolved, so a running setInterval could keep the 10s default period for the whole session even after a different configured interval loaded. Also normalised double quotes (prettier has no config in app/ and must not be run there).
 
 ## Task 7 — Client plumbing
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-28 12:17:36
 - Completed: —
 - Notes: —
 

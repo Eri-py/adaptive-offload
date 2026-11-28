@@ -24,3 +24,10 @@
 ## Task 5 — Phone-side config and pure modules
 - `estimateOffloadLatency` takes `nowMs` as a parameter rather than reading `performance.now()`, so the module stays pure and the age is reproducible; callers pass `performance.now()`.
 - `routerConfig.ts` validates both numbers as finite and positive; a partial or bad file falls back wholesale to defaults (`usedDefault: true`) rather than mixing.
+
+## Task 6: useNetworkMonitor
+- Age goes stale between renders because the pure estimator takes `nowMs`. The hook keeps history in a ref and exposes `getEstimate()`, which recomputes against `performance.now()` on each call. The scan flow should call that right before deciding, not read the render-time fields.
+- Unreachable probes add no sample, so a dead server leaves the estimate aging into "stale" rather than inventing a number.
+- `app/` has no `lint` npm script, so `npx tsc --noEmit` is the only gate.
+- Register the AppState listener only after `readRouterConfig()` settles: a `setInterval` fixes its period when created, so an early `active` event would pin the default interval for the session.
+- Running prettier in `app/` (no config) rewrites to double quotes; the codebase uses single quotes, so do not run it there.
