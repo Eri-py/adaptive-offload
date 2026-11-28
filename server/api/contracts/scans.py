@@ -10,7 +10,9 @@ class ScanRecordRequest(BaseModel):
 
     `budget_ms` null means the user chose no budget; `predicted_offload_ms` null means no
     offload estimate existed at decision time. `total_waited_ms` is the user-visible wait,
-    including a failed offload plus any fallback run. `chosen_path` is the routing decision; when
+    including a failed offload plus any fallback run; it excludes the ~16-33 ms paint yield
+    before a local run or fallback, so a borderline `budget_met` can be optimistic by that much.
+    `chosen_path` is the routing decision; when
     `fell_back_to_local` is true every `chosen_*` measurement and prediction describes the
     on-device fallback, so offload-path analysis must filter `AND NOT fell_back_to_local`.
     """

@@ -22,6 +22,8 @@ export const colors = {
   red: '#FF3B30',
   white: '#FFFFFF',
   shadow: '#000000',
+  // Darkens photo pills so their text reads over any image.
+  scrim: 'rgba(0, 0, 0, 0.55)',
   tagTint: 'rgba(0, 122, 255, 0.15)',
   tagGood: 'rgba(52, 199, 89, 0.16)',
   tagBad: 'rgba(255, 59, 48, 0.16)',

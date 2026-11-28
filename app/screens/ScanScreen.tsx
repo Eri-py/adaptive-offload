@@ -32,7 +32,7 @@ import type { ChosenPhoto, PhotoOutcome, PhotoSource } from '../services/pickPho
 import { BUNDLED_SAMPLES, loadSample } from '../services/samples';
 import type { BundledSample } from '../services/samples';
 import { readServerUrl, writeServerUrl } from '../services/serverConfig';
-import { BUDGET_PRESETS } from '../services/routerConfig';
+import { BUDGET_PRESETS, type BudgetPreset } from '../services/routerConfig';
 import { colors, metrics, type } from '../theme/tokens';
 
 const SOURCE_LABEL: Record<PhotoSource, string> = {
@@ -47,7 +47,7 @@ const PATH_HEADER: Record<PathName, string> = {
 };
 
 const BUDGET_OPTIONS = BUDGET_PRESETS.map((preset) => ({ value: preset.label, label: preset.label }));
-const DEFAULT_BUDGET_LABEL = '200 ms';
+const DEFAULT_BUDGET_PRESET: BudgetPreset = BUDGET_PRESETS[1];
 
 function formatMs(ms: number): string {
   return `${Math.round(ms).toLocaleString('en-US')} ms`;
@@ -160,7 +160,18 @@ function decisionOutcome(scan: ScanState, fellBack: boolean): string {
   if (route.path === 'local' && scan.budgetMet === false) {
     return `${decisionIntent(scan)} The on-device run missed the budget too; it still answered.`;
   }
-  return decisionIntent(scan);
+  const error = predictionError(scan, route.predictedOffloadMs, route.budgetMs);
+  return error === null ? decisionIntent(scan) : `${error} ${decisionIntent(scan)}`;
+}
+
+// Prediction error and budget margin, as the signed-off mock words them; null when not computable.
+function predictionError(scan: ScanState, predictedMs: number | null, budgetMs: number | null): string | null {
+  if (scan.totalWaitedMs === null || predictedMs === null) return null;
+  const delta = scan.totalWaitedMs - predictedMs;
+  const vsPrediction = `${formatMs(Math.abs(delta))} ${delta > 0 ? 'over' : 'under'} the prediction`;
+  if (budgetMs === null) return `${vsPrediction}.`;
+  const margin = budgetMs - scan.totalWaitedMs;
+  return `${vsPrediction}, ${formatMs(Math.abs(margin))} ${margin >= 0 ? 'under' : 'over'} the budget.`;
 }
 
 function decisionTag(scan: ScanState, settled: boolean): RowTag {
@@ -184,11 +195,11 @@ function photoCaption(photo: ChosenPhoto, sampleFile: string | null): string {
 export default function ScanScreen(): ReactElement {
   const monitor = useNetworkMonitor();
   const scan = useScan({ getEstimate: monitor.getEstimate, recordOffload: monitor.recordOffload });
-  const health = useServerHealth();
+  const health = useServerHealth(monitor.recordProbe);
   const { reset, startScan } = scan;
   const { recheck } = health;
   const [tab, setTab] = useState<PickerTab>('sample');
-  const [budgetLabel, setBudgetLabel] = useState(DEFAULT_BUDGET_LABEL);
+  const [budgetPreset, setBudgetPreset] = useState<BudgetPreset>(DEFAULT_BUDGET_PRESET);
   const [recordOther, setRecordOther] = useState(false);
   const [chosen, setChosen] = useState<ChosenPhoto | null>(null);
   const [selectedSampleFile, setSelectedSampleFile] = useState<string | null>(null);
@@ -264,7 +275,11 @@ export default function ScanScreen(): ReactElement {
     }
   }, [addressDraft, recheck]);
 
-  const budgetMs = BUDGET_PRESETS.find((p) => p.label === budgetLabel)?.budgetMs ?? null;
+  const { budgetMs } = budgetPreset;
+  const handleBudgetChange = useCallback((label: string): void => {
+    const preset = BUDGET_PRESETS.find((p) => p.label === label);
+    if (preset !== undefined) setBudgetPreset(preset);
+  }, []);
   const handleScan = useCallback((): void => {
     if (chosen !== null) void startScan(chosen, { budgetMs, recordOtherPath: recordOther, photoFile: selectedSampleFile });
   }, [chosen, startScan, budgetMs, recordOther, selectedSampleFile]);
@@ -329,7 +344,7 @@ export default function ScanScreen(): ReactElement {
       <Text style={styles.largeTitle}>Scan</Text>
 
       <GroupedSection header="Latency budget" tight bare>
-        <SegmentedControl options={BUDGET_OPTIONS} selected={budgetLabel} onChange={setBudgetLabel} disabled={busy} />
+        <SegmentedControl options={BUDGET_OPTIONS} selected={budgetPreset.label} onChange={handleBudgetChange} disabled={busy} />
       </GroupedSection>
 
       <NetworkEstimateCard
@@ -542,7 +557,7 @@ const styles = StyleSheet.create({
   pill: {
     ...type.caption2,
     color: colors.white,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: colors.scrim,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: metrics.tagRadius,

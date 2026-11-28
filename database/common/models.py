@@ -183,7 +183,9 @@ class ScanRecord(Base):
 
     `total_waited_ms` is the user-visible wait: from the moment the photo is ready to route to
     the moment the result is shown, including a failed offload attempt plus any fallback local
-    run. It excludes photo preparation (picking, decoding, resizing before routing).
+    run. It excludes photo preparation (picking, decoding, resizing before routing) and the
+    one-frame yield before a local run or a fallback that lets the decision paint (~16-33 ms),
+    so `budget_met` can read true for a wait that overshot the budget by about that much.
     `chosen_latency_ms` is the wall time of the path that produced the shown result, as measured
     on the phone; for offload it includes network transfer and server time. `chosen_model_ms` is
     the forward pass only (the model alone, not preprocessing or transfer). The `other_*`

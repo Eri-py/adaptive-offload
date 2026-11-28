@@ -17,6 +17,8 @@ import {
 export interface UseNetworkMonitor extends NetworkEstimate {
   // Contribute the measured round trip of an offload that actually completed.
   recordOffload: (latencyMs: number) => void;
+  // Contribute a successful /health round trip; stays a probe so the allowance still applies.
+  recordProbe: (latencyMs: number) => void;
   // Re-derives the estimate against the clock now, so the age is truthful right before a scan.
   // Synchronous on purpose: a routing decision must never wait on a measurement.
   getEstimate: () => NetworkEstimate;
@@ -52,6 +54,13 @@ export function useNetworkMonitor(): UseNetworkMonitor {
   const recordOffload = useCallback(
     (latencyMs: number): void => {
       addSample({ kind: 'offload', latencyMs, takenAtMs: performance.now() });
+    },
+    [addSample],
+  );
+
+  const recordProbe = useCallback(
+    (latencyMs: number): void => {
+      addSample({ kind: 'probe', latencyMs, takenAtMs: performance.now() });
     },
     [addSample],
   );
@@ -118,5 +127,5 @@ export function useNetworkMonitor(): UseNetworkMonitor {
     };
   }, [addSample]);
 
-  return { ...getEstimate(), recordOffload, getEstimate };
+  return { ...getEstimate(), recordOffload, recordProbe, getEstimate };
 }

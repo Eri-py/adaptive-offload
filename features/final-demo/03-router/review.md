@@ -283,7 +283,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   (`database/common/models.py:184-186`) alongside the existing preparation exclusion, or
   measure the wait from the moment the decision is fixed and keep the per-path latency
   separate. Documenting is enough at this bar.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 #### S7 — A counterfactual offload warms the server the next real offload will be timed against
 
@@ -314,7 +314,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
 - **Fix:** In `decisionOutcome`, when the answer is in and a prediction existed, report
   `totalWaitedMs - predictedOffloadMs` and the budget margin, as the mock does. Keeping
   the extra age row is an improvement worth keeping.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 #### S9 — A failing server never degrades the estimate, so the router keeps paying the timeout
 
@@ -341,7 +341,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   explicit. The scan's cost is unaffected either way.
 - **Fix:** `await afterPaint()` before `buildRecord`, matching the pattern already used
   at `useScan.ts:346` and `:360`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 #### N2 — An unknown budget label silently becomes "no budget"
 
@@ -352,7 +352,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   config edit into a routing change.
 - **Fix:** Hold the selected preset's index or the `BudgetPreset` object in state instead
   of its label.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 #### N3 — `NetworkEstimate.stale` is computed and never read
 
@@ -386,7 +386,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
 - **Fix:** Have `ScanScreen` pass successful health round trips to `monitor.recordOffload`'s
   probe equivalent (a `recordProbe`), or have `useServerHealth` read the monitor's last
   sample instead of probing separately.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 #### N6 — Two new comments run slightly over the ~100-char guideline
 
@@ -415,7 +415,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   (`ui-mocks/final-demo-router.html:377`) but the plan's success criterion was that
   colours come from `tokens.ts`.
 - **Fix:** Add `scrim: 'rgba(0, 0, 0, 0.55)'` to `colors` and reference it.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S6, S8, N1, N2, N5, N8: make the decision card and the probe path honest"
 
 ## Tests
 

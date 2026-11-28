@@ -416,6 +416,8 @@ export function useScan({ getEstimate, recordOffload }: UseScanInputs): UseScan 
       patch({ phase: 'settled', record: { status: 'sending' } });
 
       // Sent last, so recording can never lengthen the scan; a failure drops it, nothing retries.
+      // The yield makes "after the answer is on screen" explicit rather than a flush-timing accident.
+      await afterPaint();
       const record = buildRecord({
         decision,
         options,

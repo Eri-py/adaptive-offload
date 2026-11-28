@@ -60,3 +60,8 @@
 - Migration/model parity re-checked by mocking `op.create_table`: 36 columns, names, order, type classes and nullability identical.
 - `Literal` on `chosen_path`/`photo_source` is mirrored by a union in the app's `ScanRecord` wire type, so a typo is a compile error in the app and a 422 at the endpoint. Columns stay `String`.
 - `stale` now only drives a "(stale)" suffix on the estimate card's "Updated" row; the routing rule still ignores it.
+
+- Review fixes (S6/S8/N1/N2/N5/N8): `total_waited_ms` docs now state the paint-yield exclusion (docs only, no
+  schema change). `recordProbe` lives in `useNetworkMonitor`; `useServerHealth` takes an optional `onProbe`
+  held in a ref so the launch check does not re-run when the callback identity changes. Budget state holds the
+  `BudgetPreset` object, so an unknown label can no longer decay to "no budget".
