@@ -65,3 +65,6 @@
   schema change). `recordProbe` lives in `useNetworkMonitor`; `useServerHealth` takes an optional `onProbe`
   held in a ref so the launch check does not re-run when the callback identity changes. Budget state holds the
   `BudgetPreset` object, so an unknown label can no longer decay to "no budget".
+
+- S5: router-config.json is now writable from the Server section (`writeRouterConfig`, JS-only, no app.json change). The monitor reads config once on mount, so the UI says saved values apply on next launch.
+- S7: no code change; the counterfactual-warms-the-server caveat was recorded in findings/birds.md after the arrival-pattern section. Filter `other_path_recorded` before quoting headline latency.

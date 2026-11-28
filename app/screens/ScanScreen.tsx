@@ -31,6 +31,7 @@ import { pickFromCamera, pickFromLibrary } from '../services/pickPhoto';
 import type { ChosenPhoto, PhotoOutcome, PhotoSource } from '../services/pickPhoto';
 import { BUNDLED_SAMPLES, loadSample } from '../services/samples';
 import type { BundledSample } from '../services/samples';
+import { readRouterConfig, writeRouterConfig } from '../services/routerConfig';
 import { readServerUrl, writeServerUrl } from '../services/serverConfig';
 import { BUDGET_PRESETS, type BudgetPreset } from '../services/routerConfig';
 import { colors, metrics, type } from '../theme/tokens';
@@ -207,12 +208,31 @@ export default function ScanScreen(): ReactElement {
   const [addressDraft, setAddressDraft] = useState('');
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [usingDefault, setUsingDefault] = useState(false);
+  const [intervalDraft, setIntervalDraft] = useState('');
+  const [allowanceDraft, setAllowanceDraft] = useState('');
+  const [routerMessage, setRouterMessage] = useState<string | null>(null);
   // Re-renders each second so the estimate's age counts up while the user looks at it.
   const [, setTick] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    readRouterConfig()
+      .then(({ config }) => {
+        if (!active) return;
+        setIntervalDraft(String(config.probeIntervalMs));
+        setAllowanceDraft(String(config.probeAllowanceMs));
+      })
+      .catch((error: unknown) => {
+        if (active) setRouterMessage(`Could not read the saved router settings: ${String(error)}`);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -274,6 +294,18 @@ export default function ScanScreen(): ReactElement {
       setAddressMessage(error instanceof Error ? error.message : String(error));
     }
   }, [addressDraft, recheck]);
+
+  const handleSaveRouter = useCallback(async (): Promise<void> => {
+    try {
+      await writeRouterConfig({
+        probeIntervalMs: Number(intervalDraft),
+        probeAllowanceMs: Number(allowanceDraft),
+      });
+      setRouterMessage('Saved. Takes effect the next time the app launches.');
+    } catch (error) {
+      setRouterMessage(error instanceof Error ? error.message : String(error));
+    }
+  }, [intervalDraft, allowanceDraft]);
 
   const { budgetMs } = budgetPreset;
   const handleBudgetChange = useCallback((label: string): void => {
@@ -497,7 +529,10 @@ export default function ScanScreen(): ReactElement {
         </GroupedSection>
       ) : null}
 
-      <GroupedSection header="Server">
+      <GroupedSection
+        header="Server"
+        footer="Probe settings are read once at launch, so a saved change applies after the app restarts."
+      >
         <ListRow
           isFirst
           label="Status"
@@ -520,6 +555,24 @@ export default function ScanScreen(): ReactElement {
         <ListRow label="Save and check" onPress={handleSaveAddress} disabled={busy} />
         {usingDefault ? <ListRow label="No saved address; using the default." /> : null}
         {addressMessage !== null ? <ListRow label={addressMessage} /> : null}
+        <ListRow label="Probe interval (ms)" />
+        <TextInput
+          value={intervalDraft}
+          onChangeText={setIntervalDraft}
+          keyboardType="numeric"
+          editable={!busy}
+          style={styles.addressInput}
+        />
+        <ListRow label="Probe allowance (ms)" />
+        <TextInput
+          value={allowanceDraft}
+          onChangeText={setAllowanceDraft}
+          keyboardType="numeric"
+          editable={!busy}
+          style={styles.addressInput}
+        />
+        <ListRow label="Save probe settings" onPress={handleSaveRouter} disabled={busy} />
+        {routerMessage !== null ? <ListRow label={routerMessage} /> : null}
       </GroupedSection>
     </ScrollView>
   );

@@ -266,7 +266,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   `router-config.json` with a `writeRouterConfig` alongside the existing writer.
   Otherwise document the container route in `app/README.md` during `refreshDocs` and mark
   the criterion as met by that procedure.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S5, S7: make the probe settings editable and record the warming leak"
 
 #### S6 — `total_waited_ms` excludes the paint yield the user really waits through
 
@@ -299,7 +299,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   evaluation, and keep eval-mode scans out of the headline comparison (or analyse them
   separately) by filtering `other_path_recorded`. The toggle defaulting to off already
   protects the demo path.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S5, S7: make the probe settings editable and record the warming leak"
 
 #### S8 — The settled decision card drops the mockup's prediction-error line
 

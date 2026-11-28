@@ -65,3 +65,19 @@ export async function readRouterConfig(): Promise<RouterConfigResult> {
   }
   return { config: { ...DEFAULT_CONFIG }, usedDefault: true };
 }
+
+export async function writeRouterConfig(config: RouterConfig): Promise<void> {
+  if (!isPositiveNumber(config.probeIntervalMs)) {
+    throw new Error(`Probe interval must be a positive number of milliseconds: ${config.probeIntervalMs}`);
+  }
+  if (!isPositiveNumber(config.probeAllowanceMs)) {
+    throw new Error(`Probe allowance must be a positive number of milliseconds: ${config.probeAllowanceMs}`);
+  }
+  try {
+    const file = configFile();
+    if (!file.exists) file.create();
+    file.write(JSON.stringify(config));
+  } catch (error) {
+    throw new Error(`Could not save router config: ${String(error)}`);
+  }
+}

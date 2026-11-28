@@ -873,6 +873,20 @@ same way — local is cheaper than assumed and offload dearer.
 and should keep that label. The live per-request term for a lightly loaded
 server is ~35 ms. Quoting either without saying which arrival pattern it
 describes would be wrong.
+
+**A leak from the live evaluation's counterfactual.** The app's optional "record
+the other path" toggle runs the rejected path after the user's answer, and when
+the chosen path was on-device that means a real request to the server. The
+router does not see it: only a chosen offload feeds the network monitor, which
+keeps the toggle out of the routing decision. The server's GPU does see it,
+though. That request leaves the clock warmer than a spaced scan would, so the
+next scan's measured server compute can be lower than the arrival pattern above
+predicts. The toggle defaults to off, which protects the demo path. Before
+quoting a headline latency comparison from the live evaluation, filter out scans
+with `other_path_recorded` set, or analyse them as a separate group. This is a
+caveat to carry into that evaluation, not a measured result; nothing has been
+run on a device yet.
+
 ## End-to-end on the phone: what the deployed app actually costs
 
 Measured 2026-11-27 with the scan app (spec 02) against the live server over the
