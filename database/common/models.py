@@ -1,6 +1,6 @@
 """Shared ORM models for the data-gen simulator and (later) the offload API.
 
-Seven tables, all owned here per `.claude/coding-guidelines.md`'s Database
+Eight tables, all owned here per `.claude/coding-guidelines.md`'s Database
 section: `simulation_runs` (one row per simulator invocation, holding the
 resolved config snapshot), `simulation_results` (one row per frame ×
 condition pair, FK'd to its run), `scene_complexity` (one row per frame,
@@ -9,7 +9,8 @@ computed once and reused across runs), `model_inference` (one row per
 `frame_features` (one row per (dataset, frame), holding candidate router
 features), `bird_predictions` (one row per (dataset, photo, model),
 holding per-photo classifier predictions), and `classify_requests` (one row
-per request served by the bird-classification endpoint).
+per request served by the bird-classification endpoint), and `scan_records`
+(one row per photo scan routed on the phone).
 """
 
 import enum
@@ -175,3 +176,56 @@ class ClassifyRequest(Base):
     top2_margin: Mapped[float] = mapped_column(Float, nullable=False)
     compute_ms: Mapped[float] = mapped_column(Float, nullable=False)
     total_ms: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class ScanRecord(Base):
+    """One row per photo scan routed on the phone, recording the routing decision and outcome.
+
+    `total_waited_ms` is the user-visible wait: from the moment the photo is ready to route to
+    the moment the result is shown, including a failed offload attempt plus any fallback local
+    run. It excludes photo preparation (picking, decoding, resizing before routing).
+    `chosen_latency_ms` is the wall time of the path that produced the shown result, as measured
+    on the phone; for offload it includes network transfer and server time. `chosen_model_ms` is
+    the forward pass only (the model alone, not preprocessing or transfer). The `other_*`
+    columns hold the path the router did not choose, when it was also run for comparison.
+    `budget_ms` null means the user chose no budget; `predicted_offload_ms` null means no
+    offload estimate existed at decision time.
+    """
+
+    __tablename__ = "scan_records"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    budget_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    predicted_offload_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimate_age_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimate_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    chosen_path: Mapped[str] = mapped_column(String, nullable=False)
+    offload_attempted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    offload_failed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    fell_back_to_local: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    failure_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    total_waited_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    budget_met: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    chosen_predicted_label: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    chosen_predicted_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    chosen_max_probability: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chosen_top2_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chosen_latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chosen_model_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chosen_correct: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    other_path_recorded: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    other_predicted_label: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    other_predicted_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    other_max_probability: Mapped[float | None] = mapped_column(Float, nullable=True)
+    other_top2_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
+    other_latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    other_correct: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    true_label: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    true_species: Mapped[str | None] = mapped_column(String, nullable=True)
+    photo_source: Mapped[str] = mapped_column(String, nullable=False)
+    photo_file: Mapped[str | None] = mapped_column(String, nullable=True)
+    classify_request_id: Mapped[str | None] = mapped_column(String, nullable=True)
