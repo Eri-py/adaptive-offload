@@ -328,7 +328,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   a non-budget input the spec deliberately excludes. Note it in the demo script, and rely
   on the Server section's "unreachable" tag, which is already refreshed after a failed
   offload (`ScanScreen.tsx:224-226`).
-- **Decision:** — _(pending)_
+- **Decision:** Declined — Correct as specified; making reachability an input would add a non-budget input the spec excludes. Note it in the demo script instead.
 
 ## Nitpicks
 
@@ -374,7 +374,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   a new photo or scanning again while a record is in flight.
 - **Fix:** Keep sending unguarded; surface a dropped stale record as a persistent notice
   outside the per-scan state, or accept and note it.
-- **Decision:** — _(pending)_
+- **Decision:** Declined — Only reachable by scanning again during the record post, and the row is still written; not worth extra state.
 
 #### N5 — Two independent `/health` callers, and the health hook's round trip is thrown away
 
@@ -394,7 +394,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
 - **Issue:** 103 and 101 characters (`useScan.ts:86` and `:369`) against the Comments
   rule's "under ~100 chars".
 - **Fix:** Trim a few words, or leave them — the guideline's "~" covers 101-103.
-- **Decision:** — _(pending)_
+- **Decision:** Declined — "~100 chars" absorbs 101-103; rewrapping is churn.
 
 #### N7 — The screen carries its own presenter layer
 
@@ -405,7 +405,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   this much logic.
 - **Fix:** Leave it unless the screen grows again; a `screens/scanPresenter.ts` is the
   obvious split if it does.
-- **Decision:** — _(pending)_
+- **Decision:** Declined — Within the guidelines; split only if the screen grows again.
 
 #### N8 — Hardcoded scrim colour in the screen's styles
 
