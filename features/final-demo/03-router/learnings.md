@@ -43,3 +43,12 @@
 - Web tracking is in em; `tokens.ts` multiplies it out to points (17pt at -0.022em is -0.37).
 - `ListRow` takes `isFirst` (default false = draws the hairline), so a section's first row must pass it. `GroupedSection` has a `bare` prop for a control that sits on the page without a white card (segmented control).
 - Result/verdict components take a local `ResultOutcome`/`Verdict` shape so none import from `app/hooks/`; Task 9's screen maps the hook state onto them.
+
+## Task 9 — The scan flow and the rebuilt screen
+- `useScan` now takes `{ getEstimate, recordOffload }` from `useNetworkMonitor` and `startScan(photo, { budgetMs, recordOtherPath, photoFile })`. The budget is captured at scan start so a mid-scan toggle cannot change what the record says.
+- Local decode blocks the JS thread, so a local-chosen scan (and the fallback and the rejected path) yields via `afterPaint()` (rAF then setTimeout 0) before running; otherwise the decision card never paints. For the chosen path the decision is already fixed and the timer starts after the yield.
+- `total_waited_ms`: with no fallback it equals the chosen path's own latency (so "Actual" matches the result's measure); with a fallback it is the failed attempt's wall time plus the local run's `total_ms` (wall time stands in if the local run also failed).
+- Choices made where the spec was silent: the rejected path is skipped after a fallback (the device already ran, so `other_path_recorded` is false); a counterfactual offload does NOT feed the monitor and its request id is not recorded; `offload_attempted` describes the chosen path only; `failure_reason` carries a local failure too.
+- Budget is held in screen state (survives scans, not an app relaunch); no persistence layer was planned.
+- `StyleSheet.absoluteFillObject` is not in this RN typing; spell the absolute offsets out.
+- Switch is the stock RN `Switch` inside a `ListRow` trailing slot; there is no toggle component.

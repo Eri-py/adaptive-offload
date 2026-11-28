@@ -49,13 +49,13 @@
 - Notes: tsc clean. 9 files; verified no hook imports, no hardcoded hex (all remaining hex is in the three spec-02 components Task 9 deletes), tokens-driven. ScanScreen still compiles against the old components as required.
 
 ## Task 9 — The scan flow and the rebuilt screen
-- Status: in progress
+- Status: completed
 - Started: 2026-11-28 12:21:09
-- Completed: —
-- Notes: —
+- Completed: 2026-11-28 12:26:03
+- Notes: tsc clean; 3 spec-02 components deleted with no stale references. Flow verified by reading: getEstimate()+decideRoute synchronous before any inference; recordOffload only for a chosen completed offload (a counterfactual offload deliberately does not feed the monitor, so the toggle cannot change decisions); totalWaitedMs fixed before the counterfactual runs; budget_met from the actual wait; classify_request_id only from a chosen completed offload. Two deviations for the reviewer: the estimate card says "N recent measurements" where the mockup said "3 round trips + probe" (NetworkEstimate exposes no kind breakdown), and after a fallback the record's chosen_* result fields hold the local answer while chosen_path stays "offload" — commented in the code but not in the DB model docstring an analyst would read.
 
 ## Task 10 — Regression test run
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-28 12:26:03
 - Completed: —
 - Notes: —
