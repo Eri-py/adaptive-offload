@@ -13,14 +13,14 @@
 - Notes: Logger generates and returns the row id; null on the swallowed-exception path. 32 tests still passing, no new test functions (assertions added to existing ones).
 
 ## Task 3 — The record endpoint
-- Status: in progress
+- Status: completed
 - Started: 2026-11-27 20:35:47
-- Completed: —
-- Notes: —
+- Completed: 2026-11-27 20:38:36
+- Notes: 40 tests (was 32). Sent back once: the service test shipped an in-memory SQLite stand-in, which the repo rejects (coding-guidelines "No SQLite"; CLAUDE.md's exception exists to test against real Postgres) — replaced with the ephemeral `postgres_engine` fixture, table dropped for the failure case, ProgrammingError asserted. `server/tests/conftest.py` was changed outside the plan's file list: accepted, it adds a stub recorder override so no test can write to the real database via POST /scans, mirroring the existing classify-logger guard.
 
 ## Task 4 — Record endpoint integration test
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-27 20:38:36
 - Completed: —
 - Notes: —
 

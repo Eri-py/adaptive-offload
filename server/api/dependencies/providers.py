@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from torch import nn
 
 from api.services.classification.request_log import RequestLogger, log_classify_request
+from api.services.scans.record import ScanRecorder, record_scan
 
 
 def get_loaded_model(request: Request) -> nn.Module | None:
@@ -48,3 +49,8 @@ def get_request_start() -> float:
 def get_request_logger() -> RequestLogger:
     """The best-effort request-log writer; tests override it to bind an ephemeral engine."""
     return log_classify_request
+
+
+def get_scan_recorder() -> ScanRecorder:
+    """The scan-record writer (raises on failure); tests override it to bind an ephemeral engine."""
+    return record_scan

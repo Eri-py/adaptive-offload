@@ -11,3 +11,7 @@
 
 ## Task 2: request_id on classify response
 - `log_classify_request` generates the uuid itself and passes `id=` to `ClassifyRequest`, returning it after commit (None on the swallowed path). The controller now logs before building `ClassifyResponse`, so `total_ms` no longer includes response construction, which matches the "just before the insert" docstring.
+
+## Task 3 — record endpoint
+- Service tests use the ephemeral `postgres_engine` fixture, not SQLite (repo rule; SQLite also hides tz-awareness and Boolean behaviour). `ScanRecord.__table__` is typed `FromClause`, so a "missing table" test drops it with `text("DROP TABLE scan_records")` on the engine instead of `__table__.drop` plus a type-ignore; Postgres raises `sqlalchemy.exc.ProgrammingError`.
+- The shared `app` fixture now also overrides `get_scan_recorder` with a stub returning `"stub-scan-id"`, so no test hits a real DB via `POST /scans`. Failure tests need `TestClient(app, raise_server_exceptions=False)` to see the 500.
