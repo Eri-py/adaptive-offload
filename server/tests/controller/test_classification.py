@@ -29,6 +29,7 @@ def test_classify_returns_full_payload(client: TestClient) -> None:
     assert payload["top3"][0]["name"] == "Species 7"
     assert payload["compute_ms"] >= 0.0
     assert payload["geometric_transform_applied"] is False
+    assert payload["request_id"] is None  # the shared no-op logger returns None
 
 
 def test_non_224_image_reports_transform(client: TestClient) -> None:

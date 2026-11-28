@@ -7,7 +7,7 @@ import torch
 from fastapi import FastAPI
 from torch import nn
 
-from api.controller import classification, health
+from api.controller import classification, health, scans
 from api.core.config import load_settings
 from api.services.classification.model import load_model, load_species
 from api.services.classification.preprocess import INPUT_SIZE
@@ -43,6 +43,7 @@ def create_app(load_resources: bool = True) -> FastAPI:
     app = FastAPI(lifespan=_load_resources if load_resources else _no_resources)
     app.include_router(health.router)
     app.include_router(classification.router)
+    app.include_router(scans.router)
     return app
 
 

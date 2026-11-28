@@ -13,11 +13,14 @@ export interface UseServerHealth {
 }
 
 // Unreachable is a normal state here (the demo works offline), so nothing is thrown or alerted.
-export function useServerHealth(): UseServerHealth {
+export function useServerHealth(onProbe?: (latencyMs: number) => void): UseServerHealth {
   const [status, setStatus] = useState<ServerHealthStatus>('checking');
   const [reason, setReason] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const mounted = useRef(true);
+  // Held in a ref so a new callback identity never re-runs the launch check.
+  const onProbeRef = useRef(onProbe);
+  onProbeRef.current = onProbe;
 
   const recheck = useCallback(async (): Promise<void> => {
     setStatus('checking');
@@ -29,6 +32,7 @@ export function useServerHealth(): UseServerHealth {
       if (result.ok) {
         next = 'reachable';
         nextLatency = result.value.roundTripMs;
+        onProbeRef.current?.(nextLatency);
       } else {
         next = 'unreachable';
         nextReason = result.failure.message;

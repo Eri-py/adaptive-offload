@@ -19,7 +19,12 @@ from sqlalchemy import Engine
 from torch import nn
 
 from api.core.app import create_app
-from api.dependencies.providers import get_loaded_model, get_request_logger, get_species
+from api.dependencies.providers import (
+    get_loaded_model,
+    get_request_logger,
+    get_scan_recorder,
+    get_species,
+)
 
 load_dotenv(Path(__file__).resolve().parent.parent.parent / "database" / ".env")
 
@@ -50,6 +55,8 @@ def app(stub_species: list[str]) -> FastAPI:
     application.dependency_overrides[get_species] = lambda: stub_species
     # No-op by default so no test can write to a real database via DATABASE_URL.
     application.dependency_overrides[get_request_logger] = lambda: lambda *args, **kwargs: None
+    # Same for scan records: a test hitting POST /scans must never touch a real database.
+    application.dependency_overrides[get_scan_recorder] = lambda: lambda record: "stub-scan-id"
     return application
 
 

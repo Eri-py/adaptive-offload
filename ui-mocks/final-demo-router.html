@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Scan — router — mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================================
+   MODE: full iOS system (not brand-aligned).
+   The project has no separate brand to preserve — the previous mock was already
+   stock iOS values (#007aff / #f2f2f7 / -apple-system) and the product is a
+   native Expo iOS app, so Apple's own colors and type are the design language
+   rather than an overlay on someone else's.
+
+   Screens: six states of the one scan screen, plus the same settled state in
+   forced light and forced dark at the end.
+   ============================================================================ */
+
+:root {
+  /* --- Content ----------------------------------------------------------- */
+  --label:              #000000;
+  --label-secondary:    rgba(60, 60, 67, 0.60);
+  --label-tertiary:     rgba(60, 60, 67, 0.30);
+  --label-quaternary:   rgba(60, 60, 67, 0.18);
+
+  --separator:          rgba(60, 60, 67, 0.29);
+  --separator-opaque:   #C6C6C8;
+
+  --bg:                 #FFFFFF;
+  --bg-secondary:       #F2F2F7;
+  --bg-tertiary:        #FFFFFF;
+
+  /* The inversion: page darker than cells in light mode. */
+  --bg-grouped:           #F2F2F7;
+  --bg-grouped-secondary: #FFFFFF;
+  --bg-grouped-tertiary:  #F2F2F7;
+
+  --fill:               rgba(120, 120, 128, 0.20);
+  --fill-secondary:     rgba(120, 120, 128, 0.16);
+  --fill-tertiary:      rgba(118, 118, 128, 0.12);
+  --fill-quaternary:    rgba(116, 116, 128, 0.08);
+
+  --blue:    #007AFF;
+  --green:   #34C759;
+  --orange:  #FF9500;
+  --red:     #FF3B30;
+  --gray:    #8E8E93;
+  --gray-3:  #C7C7CC;
+  --gray-5:  #E5E5EA;
+  --tint:    var(--blue);
+
+  --bar: rgba(242,242,247,0.75);
+
+  /* Sheet chrome: the page the phone cards sit on, not part of the UI. */
+  --sheet-bg:    #d9d9de;
+  --sheet-text:  #3a3a3c;
+  --sheet-head:  #1c1c1e;
+
+  /* --- Type -------------------------------------------------------------- */
+  --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+              "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --text-large-title: 2.125rem;
+  --text-title-2:     1.375rem;
+  --text-title-3:     1.25rem;
+  --text-headline:    1.0625rem;
+  --text-body:        1.0625rem;
+  --text-callout:     1rem;
+  --text-subheadline: 0.9375rem;
+  --text-footnote:    0.8125rem;
+  --text-caption-1:   0.75rem;
+  --text-caption-2:   0.6875rem;
+
+  --track-large-title: -0.03em;
+  --track-title:       -0.025em;
+  --track-body:        -0.022em;
+  --track-small:       -0.01em;
+  --track-caption:      0;
+
+  /* --- Motion ------------------------------------------------------------ */
+  --ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out:     cubic-bezier(0, 0, 0.58, 1);
+  --dur-instant: 150ms;
+  --dur-quick:   200ms;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --label:              #FFFFFF;
+    --label-secondary:    rgba(235, 235, 245, 0.60);
+    --label-tertiary:     rgba(235, 235, 245, 0.30);
+    --label-quaternary:   rgba(235, 235, 245, 0.18);
+    --separator:          rgba(84, 84, 88, 0.65);
+    --separator-opaque:   #38383A;
+    --bg:                 #000000;
+    --bg-secondary:       #1C1C1E;
+    --bg-tertiary:        #2C2C2E;
+    /* Grouped and plain converge in dark; cells lift off a black page. */
+    --bg-grouped:           #000000;
+    --bg-grouped-secondary: #1C1C1E;
+    --bg-grouped-tertiary:  #2C2C2E;
+    --fill:               rgba(120, 120, 128, 0.36);
+    --fill-secondary:     rgba(120, 120, 128, 0.32);
+    --fill-tertiary:      rgba(118, 118, 128, 0.24);
+    --fill-quaternary:    rgba(118, 118, 128, 0.18);
+    --blue:    #0A84FF;
+    --green:   #30D158;
+    --orange:  #FF9F0A;
+    --red:     #FF453A;
+    --gray:    #8E8E93;
+    --gray-3:  #48484A;
+    --gray-5:  #2C2C2E;
+    --bar: rgba(28,28,30,0.78);
+    --sheet-bg:   #1b1b1d;
+    --sheet-text: #98989d;
+    --sheet-head: #f2f2f7;
+    color-scheme: dark;
+  }
+}
+
+/* Forced-theme panels, so one sheet can show both treatments side by side. */
+.t-light {
+  --label: #000000;
+  --label-secondary: rgba(60,60,67,0.60);
+  --label-tertiary: rgba(60,60,67,0.30);
+  --separator: rgba(60,60,67,0.29);
+  --bg: #FFFFFF; --bg-secondary: #F2F2F7; --bg-tertiary: #FFFFFF;
+  --bg-grouped: #F2F2F7; --bg-grouped-secondary: #FFFFFF; --bg-grouped-tertiary: #F2F2F7;
+  --fill: rgba(120,120,128,0.20); --fill-tertiary: rgba(118,118,128,0.12);
+  --fill-quaternary: rgba(116,116,128,0.08);
+  --blue: #007AFF; --green: #34C759; --orange: #FF9500; --red: #FF3B30;
+  --gray-3: #C7C7CC; --gray-5: #E5E5EA;
+  --bar: rgba(242,242,247,0.75);
+  color-scheme: light;
+}
+.t-dark {
+  --label: #FFFFFF;
+  --label-secondary: rgba(235,235,245,0.60);
+  --label-tertiary: rgba(235,235,245,0.30);
+  --separator: rgba(84,84,88,0.65);
+  --bg: #000000; --bg-secondary: #1C1C1E; --bg-tertiary: #2C2C2E;
+  --bg-grouped: #000000; --bg-grouped-secondary: #1C1C1E; --bg-grouped-tertiary: #2C2C2E;
+  --fill: rgba(120,120,128,0.36); --fill-tertiary: rgba(118,118,128,0.24);
+  --fill-quaternary: rgba(118,118,128,0.18);
+  --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+  --gray-3: #48484A; --gray-5: #2C2C2E;
+  --bar: rgba(28,28,30,0.78);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 44px 20px 64px;
+  background: var(--sheet-bg);
+  font-family: var(--font-ios);
+  color: var(--sheet-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet-title {
+  max-width: 1320px; margin: 0 auto 6px;
+  font-size: var(--text-title-2); font-weight: 600;
+  letter-spacing: var(--track-title); color: var(--sheet-head);
+}
+.sheet-note {
+  max-width: 1320px; margin: 0 auto 36px;
+  font-size: var(--text-subheadline); line-height: 20px;
+  letter-spacing: var(--track-small); max-inline-size: 70ch;
+}
+.sheet-note code { font-size: 0.9em; }
+
+.grid {
+  max-width: 1320px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 40px 36px; justify-content: flex-start;
+}
+.cell { width: 390px; }
+
+/* --- Device ------------------------------------------------------------- */
+.phone {
+  width: 390px; height: 800px;
+  background: var(--bg-grouped);
+  border: 10px solid #0d0d0f;
+  border-radius: 57px;           /* 47pt screen radius + bezel */
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  color: var(--label);
+  box-shadow: 0 18px 40px rgba(0,0,0,.28);
+  position: relative;
+}
+
+/* 54pt status bar with the Dynamic Island, so the nav bar sits where it really does. */
+.status {
+  height: 54px; flex: none; position: relative; z-index: 12;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 30px 0;
+  font-size: var(--text-footnote); font-weight: 600;
+  letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
+  background: var(--bar); backdrop-filter: blur(20px) saturate(150%);
+}
+.island {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 118px; height: 33px; border-radius: 999px; background: #000;
+}
+.status-right { display: flex; align-items: center; gap: 5px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+.bars i { width: 3px; background: var(--label); border-radius: 1px; }
+.bars i:nth-child(1) { height: 4px; }
+.bars i:nth-child(2) { height: 6px; }
+.bars i:nth-child(3) { height: 8px; }
+.bars i:nth-child(4) { height: 11px; }
+.batt {
+  width: 25px; height: 12px; border: 1px solid var(--label-tertiary);
+  border-radius: 3px; padding: 1.5px; position: relative;
+}
+.batt::after {
+  content: ""; display: block; height: 100%; width: 72%;
+  background: var(--label); border-radius: 1.5px;
+}
+
+/* Content scrolls UNDER the translucent bars. */
+.screen {
+  flex: 1; overflow-y: auto; background: var(--bg-grouped);
+  padding-bottom: 34px;          /* home-indicator safe area */
+  scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+
+.navbar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bar); backdrop-filter: blur(20px) saturate(150%);
+}
+.navbar-inline { height: 44px; display: flex; align-items: center; padding: 0 8px; }
+.navbar-large {
+  height: 52px; margin: 0; padding: 0 16px 4px;
+  display: flex; align-items: flex-end;
+  font-size: var(--text-large-title); font-weight: 700;
+  letter-spacing: var(--track-large-title);
+}
+.nav-btn {
+  background: none; border: 0; padding: 8px; font: inherit;
+  font-size: var(--text-body); color: var(--tint);
+  letter-spacing: var(--track-body);
+}
+.nav-btn:active { opacity: .4; transition: opacity var(--dur-instant) var(--ease-default); }
+
+/* --- Grouped list ------------------------------------------------------- */
+.group { margin: 0 0 35px; }
+.group.tight { margin-bottom: 18px; }
+.group-header {
+  margin: 0 0 7px 16px; font-size: var(--text-footnote); font-weight: 400;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-card {
+  background: var(--bg-grouped-secondary);
+  border-radius: 10px; margin: 0 16px; overflow: hidden;
+}
+.group-card.sunken { background: var(--bg-grouped-tertiary); }
+.group-footer {
+  margin: 7px 16px 0; font-size: var(--text-footnote); line-height: 18px;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-footer b { font-weight: 600; color: var(--label); }
+
+.row {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 11px 16px;
+  font-size: var(--text-body); letter-spacing: var(--track-body);
+  color: var(--label); position: relative;
+}
+.row + .row::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0;
+  height: 0.5px; background: var(--separator);
+}
+.row-label { flex: 1; }
+.row-value { color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+.row-value.strong { color: var(--label); font-weight: 600; }
+.row-value.green { color: var(--green); }
+.row-value.red { color: var(--red); }
+.row.stack { flex-direction: column; align-items: stretch; gap: 2px; padding-top: 10px; padding-bottom: 12px; }
+
+/* The iOS list pairing: semibold 17 over regular 17, same size. */
+.row-title { font-size: var(--text-headline); font-weight: 600; letter-spacing: var(--track-body); }
+.row-title.green { color: var(--green); }
+.row-title.red { color: var(--red); }
+.row-sub {
+  font-size: var(--text-body); font-weight: 400; color: var(--label-secondary);
+  letter-spacing: var(--track-body); font-variant-numeric: tabular-nums;
+}
+.row-caption {
+  font-size: var(--text-footnote); color: var(--label-secondary);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+
+/* A measurement read in place: title-2 at 600, not an oversized bold number. */
+.measure {
+  font-size: var(--text-title-2); font-weight: 600;
+  letter-spacing: var(--track-title); font-variant-numeric: tabular-nums;
+}
+.measure.dim { color: var(--label-secondary); }
+
+.tag {
+  font-size: var(--text-caption-2); font-weight: 600; letter-spacing: var(--track-caption);
+  padding: 3px 8px; border-radius: 999px; flex: none;
+  background: var(--fill-tertiary); color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tag.tint  { background: color-mix(in srgb, var(--tint) 15%, transparent); color: var(--tint); }
+.tag.good  { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.tag.bad   { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.tag.warn  { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+
+/* --- Segmented control: raised pill on a sunken track ------------------- */
+.segmented {
+  display: flex; gap: 2px; padding: 2px; margin: 0 16px;
+  border-radius: 9px; background: var(--fill-tertiary);
+}
+.segment {
+  flex: 1; padding: 6px 10px; border-radius: 7px; text-align: center;
+  font-size: var(--text-subheadline); font-weight: 500; color: var(--label);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+.segment[aria-selected="true"] {
+  background: var(--bg); font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04);
+}
+
+/* --- Switch: 51x31, green when on -------------------------------------- */
+.switch {
+  width: 51px; height: 31px; border-radius: 999px; flex: none;
+  background: var(--fill); padding: 2px;
+  transition: background var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] { background: var(--green); }
+.switch-knob {
+  width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16);
+  transition: transform var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+/* --- Buttons ----------------------------------------------------------- */
+.btn {
+  display: block; width: calc(100% - 32px); margin: 0 16px 35px;
+  min-height: 50px; border: 0; border-radius: 12px; font: inherit;
+  font-size: var(--text-body); font-weight: 600; letter-spacing: var(--track-body);
+}
+.btn-filled { background: var(--tint); color: #fff; }
+.btn-gray   { background: var(--fill-tertiary); color: var(--tint); }
+.btn-plain  { background: none; color: var(--tint); font-weight: 400; min-height: 44px; }
+.btn[disabled] { opacity: .35; }
+.btn:active:not([disabled]) { opacity: .4; transition: opacity var(--dur-instant) var(--ease-default); }
+
+/* --- Photo well -------------------------------------------------------- */
+.photo {
+  margin: 0 16px; border-radius: 10px; overflow: hidden; position: relative;
+  aspect-ratio: 1;
+  background: linear-gradient(152deg, #5d7f63 0%, #88a378 46%, #c9bb9a 100%);
+  display: flex; align-items: flex-end; justify-content: space-between; padding: 10px;
+}
+.photo.strip { aspect-ratio: 2.6; }
+.photo.empty {
+  background: var(--fill-quaternary);
+  border: 0.5px dashed var(--label-tertiary);
+  align-items: center; justify-content: center; text-align: center;
+  color: var(--label-secondary); font-size: var(--text-subheadline);
+  letter-spacing: var(--track-small); padding: 24px; line-height: 20px;
+}
+.pill {
+  background: rgba(0,0,0,.55); color: #fff;
+  font-size: var(--text-caption-2); font-weight: 600; letter-spacing: var(--track-caption);
+  padding: 4px 9px; border-radius: 999px;
+  backdrop-filter: blur(8px); font-variant-numeric: tabular-nums;
+}
+
+/* --- Activity indicator ------------------------------------------------ */
+.activity {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: conic-gradient(from 0deg, transparent 0%, var(--label-tertiary) 85%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- Captions (sheet chrome, not UI) ----------------------------------- */
+.caption {
+  margin-top: 14px; font-size: var(--text-footnote); line-height: 19px;
+  letter-spacing: var(--track-small); color: var(--sheet-text);
+}
+.caption b { color: var(--sheet-head); font-weight: 600; }
+.caption i { font-style: italic; }
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover { background: var(--fill-quaternary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="sheet-title">Scan — the router</div>
+<p class="sheet-note">
+  Six states of the one scan screen, full iOS system mode. The router picks a single path
+  <i>before</i> any inference runs, from a cached network estimate and the selected latency
+  budget. States 3 and 4 are the same photo on the same network one budget apart, which is the
+  demonstration. Last row shows the settled state in both treatments.
+</p>
+
+<div class="grid">
+
+<!-- ======================= 1. IDLE ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <!-- The budget is the research knob, so it sits above everything it governs. -->
+      <div class="group tight" style="margin-top:14px">
+        <p class="group-header">Latency budget</p>
+        <div class="segmented" role="tablist">
+          <div class="segment" role="tab" aria-selected="false">100 ms</div>
+          <div class="segment" role="tab" aria-selected="true">200 ms</div>
+          <div class="segment" role="tab" aria-selected="false">400 ms</div>
+          <div class="segment" role="tab" aria-selected="false">None</div>
+        </div>
+      </div>
+
+      <!-- Shown before scanning: the decision's inputs must be inspectable, with their age. -->
+      <div class="group">
+        <p class="group-header">Network estimate</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Predicted offload</span><span class="row-value strong">148 ms</span></div>
+          <div class="row"><span class="row-label">Updated</span><span class="row-value">4 s ago</span></div>
+          <div class="row"><span class="row-label">From</span><span class="row-value">3 round trips + probe</span></div>
+        </div>
+        <p class="group-footer">Kept by a background monitor and read from cache. Nothing is measured during a scan.</p>
+      </div>
+
+      <div class="group tight">
+        <div class="segmented">
+          <div class="segment" aria-selected="true">Samples</div>
+          <div class="segment" aria-selected="false">Camera</div>
+          <div class="segment" aria-selected="false">Library</div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="photo empty">Pick a sample bird photo,<br />or take one with the camera</div>
+      </div>
+
+      <button class="btn btn-filled" disabled>Scan</button>
+
+      <div class="group">
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label">Record the other path</span>
+            <span class="switch" role="switch" aria-checked="false"><span class="switch-knob"></span></span>
+          </div>
+        </div>
+        <p class="group-footer">Runs the rejected path after your answer, for the log only. Never counted in the scan's cost.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Server</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">100.97.204.46:8000</span><span class="tag good">reachable</span></div>
+          <div class="row"><span class="row-label">Health round trip</span><span class="row-value">34 ms</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>1 · Idle.</b> Budget first, then the estimate that will be weighed against it, both above the photo — the decision is legible before it is made. Recording the rejected path is off by default, so a demo scan costs what the deployed router costs.</p>
+</div>
+
+<!-- ======================= 2. DECIDED, RUNNING ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <div class="group tight" style="margin-top:14px">
+        <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        <p class="group-footer">Sample 8996.jpg · true species Red-winged Blackbird</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Decision</p>
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label"><span class="row-title">Offload</span></span>
+            <span class="tag tint">before inference</span>
+          </div>
+          <div class="row"><span class="row-label">Predicted round trip</span><span class="row-value strong">148 ms</span></div>
+          <div class="row"><span class="row-label">Budget</span><span class="row-value">200 ms</span></div>
+          <div class="row"><span class="row-label">Estimate age at decision</span><span class="row-value">4 s</span></div>
+        </div>
+        <p class="group-footer">Predicted <b>148 ms</b> fits the <b>200 ms</b> budget, so the scan goes to the server.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Server · ConvNeXt-Base</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Waiting for the server…</span><span class="activity"></span></div>
+        </div>
+        <p class="group-footer">The on-device model is not running. One path per scan.</p>
+      </div>
+
+      <button class="btn btn-plain">Cancel</button>
+    </div>
+  </div>
+  <p class="caption"><b>2 · Decided, running.</b> The decision card is written before either model runs and names the numbers that produced it. Only the chosen path has a card, so what is <i>not</i> running is as visible as what is.</p>
+</div>
+
+<!-- ======================= 3. OFFLOADED, WITHIN BUDGET ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <div class="group tight" style="margin-top:14px">
+        <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        <p class="group-footer">Sample 8996.jpg · true species Red-winged Blackbird</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Decision</p>
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label"><span class="row-title">Offload</span></span>
+            <span class="tag good">within budget</span>
+          </div>
+          <div class="row"><span class="row-label">Predicted</span><span class="row-value">148 ms</span></div>
+          <div class="row"><span class="row-label">Actual</span><span class="row-value strong">161 ms</span></div>
+          <div class="row"><span class="row-label">Budget</span><span class="row-value">200 ms</span></div>
+        </div>
+        <p class="group-footer">13 ms over the prediction, 39 ms under the budget. An optimistic estimate shows here rather than hiding.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Server · ConvNeXt-Base</p>
+        <div class="group-card">
+          <div class="row stack">
+            <span class="row-title green">Red-winged Blackbird</span>
+            <span class="row-sub">p = 0.94 · top-2 margin 0.89</span>
+          </div>
+          <div class="row">
+            <span class="row-label"><span class="measure">161 ms</span></span>
+            <span class="tag good">correct</span>
+          </div>
+          <div class="row"><span class="row-label">Server compute</span><span class="row-value">35 ms</span></div>
+          <div class="row"><span class="row-label">Transfer and overhead</span><span class="row-value">126 ms</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Record</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Decision, inputs and outcome</span><span class="tag good">sent</span></div>
+          <div class="row"><span class="row-label">Linked server row</span><span class="row-value">b4f1…e07</span></div>
+        </div>
+        <p class="group-footer">Sent after your answer was on screen, so recording never lengthens a scan.</p>
+      </div>
+
+      <button class="btn btn-gray">Scan again</button>
+    </div>
+  </div>
+  <p class="caption"><b>3 · Offloaded, within budget.</b> Prediction, actual and budget sit in one card so the estimate can be audited against what happened. The record carries the id of the server's own row, which is what joins a phone decision to the server's timings.</p>
+</div>
+
+<!-- ======================= 4. ROUTED ON DEVICE ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <div class="group tight" style="margin-top:14px">
+        <p class="group-header">Latency budget</p>
+        <div class="segmented" role="tablist">
+          <div class="segment" role="tab" aria-selected="true">100 ms</div>
+          <div class="segment" role="tab" aria-selected="false">200 ms</div>
+          <div class="segment" role="tab" aria-selected="false">400 ms</div>
+          <div class="segment" role="tab" aria-selected="false">None</div>
+        </div>
+      </div>
+
+      <div class="group tight">
+        <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        <p class="group-footer">Sample 5214.jpg · true species Cactus Wren</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Decision</p>
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label"><span class="row-title">On device</span></span>
+            <span class="tag good">within budget</span>
+          </div>
+          <div class="row"><span class="row-label">Predicted round trip</span><span class="row-value red">152 ms</span></div>
+          <div class="row"><span class="row-label">Budget</span><span class="row-value">100 ms</span></div>
+          <div class="row"><span class="row-label">Actual</span><span class="row-value strong">94 ms</span></div>
+        </div>
+        <p class="group-footer">The offload does not fit, so the scan stays on the phone. Same photo and network as the card above, one budget tighter.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">On device · MobileNetV3-Large</p>
+        <div class="group-card">
+          <div class="row stack">
+            <span class="row-title green">Cactus Wren</span>
+            <span class="row-sub">p = 0.71 · top-2 margin 0.38</span>
+          </div>
+          <div class="row">
+            <span class="row-label"><span class="measure">94 ms</span></span>
+            <span class="tag good">correct</span>
+          </div>
+          <div class="row"><span class="row-label">JPEG decode</span><span class="row-value">78 ms</span></div>
+          <div class="row"><span class="row-label">Model</span><span class="row-value">12 ms</span></div>
+        </div>
+        <p class="group-footer">Decode dominates the on-device path, and it tracks payload size.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Record</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Decision, inputs and outcome</span><span class="tag good">sent</span></div>
+        </div>
+      </div>
+
+      <button class="btn btn-gray">Scan again</button>
+    </div>
+  </div>
+  <p class="caption"><b>4 · Routed on device.</b> One budget step flips the answer — the knob visibly changing the decision is the demonstration. A local scan still reports its record as sent, since the record is not the result.</p>
+</div>
+
+<!-- ======================= 5. OFFLOAD FAILED, FELL BACK ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <div class="group tight" style="margin-top:14px">
+        <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        <p class="group-footer">Sample 1176.jpg · true species Brewer's Sparrow</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Decision</p>
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label"><span class="row-title">Offload → on device</span></span>
+            <span class="tag bad">over budget</span>
+          </div>
+          <div class="row"><span class="row-label">Predicted</span><span class="row-value">148 ms</span></div>
+          <div class="row"><span class="row-label">Budget</span><span class="row-value">200 ms</span></div>
+          <div class="row"><span class="row-label">You waited</span><span class="row-value red">5,096 ms</span></div>
+        </div>
+        <p class="group-footer">The decision fit the budget and the offload still failed: <b>5,000 ms</b> of failed attempt plus a <b>96 ms</b> local run. This is what a wrong offload costs.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Offload</p>
+        <div class="group-card">
+          <div class="row stack">
+            <span class="row-title red">Server did not answer in time</span>
+            <span class="row-sub">No response within 5,000 ms. The scan continued on device.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-header">On device · fallback</p>
+        <div class="group-card">
+          <div class="row stack">
+            <span class="row-title red">Clay-colored Sparrow</span>
+            <span class="row-sub">p = 0.44 · top-2 margin 0.06</span>
+          </div>
+          <div class="row">
+            <span class="row-label"><span class="measure">96 ms</span><span class="row-caption"> local run alone</span></span>
+            <span class="tag bad">wrong</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Record</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Server unreachable</span><span class="tag warn">not sent</span></div>
+        </div>
+        <p class="group-footer">The record could not be sent and was dropped. The app says so rather than implying it was kept.</p>
+      </div>
+
+      <button class="btn btn-gray">Scan again</button>
+    </div>
+  </div>
+  <p class="caption"><b>5 · Wrong decision, priced.</b> A failed offload still answers, from the local model. The card keeps the 96 ms local run and the 5,096 ms actually waited apart, because conflating them would flatter the router.</p>
+</div>
+
+<!-- ======================= 6. EVAL MODE ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="screen">
+      <div class="navbar">
+        <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+        <h1 class="navbar-large">Scan</h1>
+      </div>
+
+      <div class="group tight" style="margin-top:14px">
+        <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        <p class="group-footer">Sample 7739.jpg · true species Western Grebe</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Decision</p>
+        <div class="group-card">
+          <div class="row">
+            <span class="row-label"><span class="row-title">Offload</span></span>
+            <span class="tag good">within budget</span>
+          </div>
+          <div class="row"><span class="row-label">Predicted</span><span class="row-value">148 ms</span></div>
+          <div class="row"><span class="row-label">Actual</span><span class="row-value strong">161 ms</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Server · ConvNeXt-Base · chosen</p>
+        <div class="group-card">
+          <div class="row stack">
+            <span class="row-title green">Western Grebe</span>
+            <span class="row-sub">p = 0.91 · top-2 margin 0.84</span>
+          </div>
+          <div class="row">
+            <span class="row-label"><span class="measure">161 ms</span></span>
+            <span class="tag good">correct</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sunken card + secondary type: the counterfactual is evidence, not a result. -->
+      <div class="group">
+        <p class="group-header">On device · not chosen</p>
+        <div class="group-card sunken">
+          <div class="row stack">
+            <span class="row-title red">Horned Grebe</span>
+            <span class="row-sub">p = 0.52 · top-2 margin 0.09</span>
+          </div>
+          <div class="row">
+            <span class="row-label"><span class="measure dim">92 ms</span></span>
+            <span class="tag bad">wrong</span>
+          </div>
+        </div>
+        <p class="group-footer">Ran after your answer. Excluded from the scan's cost.</p>
+      </div>
+
+      <div class="group">
+        <p class="group-header">Was the decision right?</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">On accuracy</span><span class="row-value green">Yes</span></div>
+          <div class="row"><span class="row-label">On latency</span><span class="row-value red">No, by 69 ms</span></div>
+          <div class="row"><span class="row-label">Both fit the budget</span><span class="row-value">accuracy decides</span></div>
+        </div>
+        <p class="group-footer">The live "who actually won" label. The simulation computed this synthetically; here it is measured.</p>
+      </div>
+
+      <button class="btn btn-gray">Scan again</button>
+    </div>
+  </div>
+  <p class="caption"><b>6 · Recording the other path.</b> With the toggle on, the rejected path runs after the answer and is drawn as evidence — sunken cell, dimmed measurement — so it can never be mistaken for the scan's own cost.</p>
+</div>
+
+</div>
+
+<div class="sheet-title" style="margin-top:56px">Both treatments</div>
+<p class="sheet-note">
+  The cards above follow your system setting. These two force the themes, and show the inversion:
+  in light the page is darker than its cells; in dark they converge, cells lifting off black.
+</p>
+
+<div class="grid">
+  <div class="cell t-light">
+    <div class="phone">
+      <div class="status">
+        <span>9:41</span>
+        <div class="island"></div>
+        <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+      </div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+          <h1 class="navbar-large">Scan</h1>
+        </div>
+        <div class="group tight" style="margin-top:14px">
+          <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        </div>
+        <div class="group">
+          <p class="group-header">Decision</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label"><span class="row-title">Offload</span></span><span class="tag good">within budget</span></div>
+            <div class="row"><span class="row-label">Predicted</span><span class="row-value">148 ms</span></div>
+            <div class="row"><span class="row-label">Actual</span><span class="row-value strong">161 ms</span></div>
+            <div class="row"><span class="row-label">Budget</span><span class="row-value">200 ms</span></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">Server · ConvNeXt-Base</p>
+          <div class="group-card">
+            <div class="row stack">
+              <span class="row-title green">Red-winged Blackbird</span>
+              <span class="row-sub">p = 0.94 · top-2 margin 0.89</span>
+            </div>
+            <div class="row"><span class="row-label"><span class="measure">161 ms</span></span><span class="tag good">correct</span></div>
+            <div class="row"><span class="row-label">Server compute</span><span class="row-value">35 ms</span></div>
+          </div>
+        </div>
+        <button class="btn btn-gray">Scan again</button>
+      </div>
+    </div>
+    <p class="caption"><b>Light.</b> Page <code>#F2F2F7</code> behind <code>#FFFFFF</code> cells, hairlines inset to the text.</p>
+  </div>
+
+  <div class="cell t-dark">
+    <div class="phone">
+      <div class="status">
+        <span>9:41</span>
+        <div class="island"></div>
+        <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+      </div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="navbar-inline"><button class="nav-btn">Server</button></div>
+          <h1 class="navbar-large">Scan</h1>
+        </div>
+        <div class="group tight" style="margin-top:14px">
+          <div class="photo strip"><span class="pill">224 × 224</span><span class="pill">11,926 B</span></div>
+        </div>
+        <div class="group">
+          <p class="group-header">Decision</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label"><span class="row-title">Offload</span></span><span class="tag good">within budget</span></div>
+            <div class="row"><span class="row-label">Predicted</span><span class="row-value">148 ms</span></div>
+            <div class="row"><span class="row-label">Actual</span><span class="row-value strong">161 ms</span></div>
+            <div class="row"><span class="row-label">Budget</span><span class="row-value">200 ms</span></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">Server · ConvNeXt-Base</p>
+          <div class="group-card">
+            <div class="row stack">
+              <span class="row-title green">Red-winged Blackbird</span>
+              <span class="row-sub">p = 0.94 · top-2 margin 0.89</span>
+            </div>
+            <div class="row"><span class="row-label"><span class="measure">161 ms</span></span><span class="tag good">correct</span></div>
+            <div class="row"><span class="row-label">Server compute</span><span class="row-value">35 ms</span></div>
+          </div>
+        </div>
+        <button class="btn btn-gray">Scan again</button>
+      </div>
+    </div>
+    <p class="caption"><b>Dark.</b> Page <code>#000000</code>, cells <code>#1C1C1E</code>, label translucency rises rather than falls.</p>
+  </div>
+</div>
+
+</body>
+</html>
