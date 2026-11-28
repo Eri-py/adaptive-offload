@@ -49,6 +49,7 @@ def test_classify_logs_exactly_one_row(
     rows = _rows(postgres_engine)
     assert len(rows) == 1
     row = rows[0]
+    assert body["request_id"] == row.id
     assert row.payload_bytes == len(jpeg_bytes)
     assert row.predicted_label == 7
     assert row.compute_ms == pytest.approx(body["compute_ms"])
@@ -69,4 +70,5 @@ def test_classify_succeeds_when_database_unreachable(
 
     assert response.status_code == 200
     assert response.json()["species"] == "Species 7"
+    assert response.json()["request_id"] is None
     assert _rows(postgres_engine) == []

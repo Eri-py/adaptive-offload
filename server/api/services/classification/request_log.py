@@ -5,6 +5,7 @@ table, bad or unset URL) is logged as a warning and swallowed.
 """
 
 import logging
+import uuid
 from typing import Protocol
 
 from common.db import get_engine
@@ -29,7 +30,7 @@ class RequestLogger(Protocol):
         payload_bytes: int,
         was_transformed: bool,
         total_ms: float,
-    ) -> None: ...
+    ) -> str | None: ...
 
 
 def _lazy_engine() -> Engine:
@@ -47,8 +48,11 @@ def log_classify_request(
     was_transformed: bool,
     total_ms: float,
     engine: Engine | None = None,
-) -> None:
-    """Inserts one `classify_requests` row; never raises.
+) -> str | None:
+    """Inserts one `classify_requests` row and returns its id; never raises.
+
+    Returns None when the insert failed. The id is generated here rather than read back from the
+    row because the instance is detached after commit (expire_on_commit).
 
     `total_ms` is the handler span: from the start of FastAPI dependency resolution (before the
     body is read) to just before this insert. It excludes Starlette receive and routing before
@@ -58,7 +62,9 @@ def log_classify_request(
     `engine` overrides the lazily built `DATABASE_URL` engine (used by tests).
     """
     try:
+        request_id = str(uuid.uuid4())
         row = ClassifyRequest(
+            id=request_id,
             payload_bytes=payload_bytes,
             was_transformed=was_transformed,
             predicted_label=classification.top1.index,
@@ -71,5 +77,7 @@ def log_classify_request(
         with Session(engine or _lazy_engine()) as session:
             session.add(row)
             session.commit()
+        return request_id
     except Exception as error:  # noqa: BLE001 - best-effort by design: never fail the response
         logger.warning("Failed to log classify request: %s", error)
+        return None

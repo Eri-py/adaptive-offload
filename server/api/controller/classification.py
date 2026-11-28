@@ -39,7 +39,13 @@ def classify_image(
     except ImageDecodeError as error:
         raise HTTPException(status_code=400, detail=f"Could not decode image: {error}") from error
     result = classify(model, species, preprocessed.tensor, device)
-    response = ClassifyResponse(
+    request_id = log_request(
+        result,
+        payload_bytes=len(body),
+        was_transformed=preprocessed.geometric_transform_applied,
+        total_ms=(time.perf_counter() - started_at) * 1000,
+    )
+    return ClassifyResponse(
         species=result.top1.name,
         class_index=result.top1.index,
         max_probability=result.max_probability,
@@ -50,11 +56,5 @@ def classify_image(
         ],
         compute_ms=result.compute_ms,
         geometric_transform_applied=preprocessed.geometric_transform_applied,
+        request_id=request_id,
     )
-    log_request(
-        result,
-        payload_bytes=len(body),
-        was_transformed=preprocessed.geometric_transform_applied,
-        total_ms=(time.perf_counter() - started_at) * 1000,
-    )
-    return response

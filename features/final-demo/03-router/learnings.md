@@ -8,3 +8,6 @@
   until `.venv/bin` is added.
 - `ruff format --check` already reports two pre-existing files (`models.py` line 45, `env.py`);
   not introduced by this task and not part of the gate (`ruff check`).
+
+## Task 2: request_id on classify response
+- `log_classify_request` generates the uuid itself and passes `id=` to `ClassifyRequest`, returning it after commit (None on the swallowed path). The controller now logs before building `ClassifyResponse`, so `total_ms` no longer includes response construction, which matches the "just before the insert" docstring.

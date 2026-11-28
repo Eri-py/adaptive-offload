@@ -7,14 +7,14 @@
 - Notes: 33 columns; migration verified field-for-field against the model (names, types, order, nullability) by an independent check. Migration not applied — the user applies it.
 
 ## Task 2 — `request_id` on the classify response
-- Status: in progress
+- Status: completed
 - Started: 2026-11-27 20:34:33
-- Completed: —
-- Notes: —
+- Completed: 2026-11-27 20:35:47
+- Notes: Logger generates and returns the row id; null on the swallowed-exception path. 32 tests still passing, no new test functions (assertions added to existing ones).
 
 ## Task 3 — The record endpoint
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-27 20:35:47
 - Completed: —
 - Notes: —
 

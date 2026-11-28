@@ -23,7 +23,7 @@ _CLASSIFICATION = Classification(
 
 
 def test_writes_one_row_with_expected_fields(postgres_engine: Engine) -> None:
-    log_classify_request(
+    request_id = log_classify_request(
         _CLASSIFICATION,
         payload_bytes=2048,
         was_transformed=True,
@@ -44,7 +44,8 @@ def test_writes_one_row_with_expected_fields(postgres_engine: Engine) -> None:
     assert row.compute_ms == 12.5
     assert row.total_ms == 30.25
     assert row.requested_at is not None
-    assert row.id
+    assert request_id is not None
+    assert row.id == request_id
 
 
 def test_raising_session_is_swallowed_and_warns(
@@ -57,7 +58,7 @@ def test_raising_session_is_swallowed_and_warns(
     monkeypatch.setattr(request_log, "Session", _ExplodingSession)
 
     with caplog.at_level(logging.WARNING, logger=request_log.__name__):
-        log_classify_request(
+        request_id = log_classify_request(
             _CLASSIFICATION,
             payload_bytes=1,
             was_transformed=False,
@@ -65,6 +66,7 @@ def test_raising_session_is_swallowed_and_warns(
             engine=postgres_engine,
         )
 
+    assert request_id is None
     assert any(
         record.levelno == logging.WARNING and "database exploded" in record.getMessage()
         for record in caplog.records

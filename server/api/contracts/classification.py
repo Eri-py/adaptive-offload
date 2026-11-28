@@ -28,3 +28,5 @@ class ClassifyResponse(BaseModel):
     top3: list[SpeciesProbability]
     compute_ms: float
     geometric_transform_applied: bool
+    # Id of the logged classify_requests row; null when logging failed (it is best-effort).
+    request_id: str | None = None
