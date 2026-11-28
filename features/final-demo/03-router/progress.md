@@ -25,14 +25,14 @@
 - Notes: 43 tests (3 added). Offload-with-join, local-without-estimate and fallback cases all round-trip through real ephemeral Postgres.
 
 ## Task 5 — Phone-side config and the pure decision modules
-- Status: in progress
+- Status: completed
 - Started: 2026-11-27 20:39:50
-- Completed: —
-- Notes: —
+- Completed: 2026-11-27 20:41:00
+- Notes: tsc clean. Both pure modules verified to have zero imports. Rule and fold read and confirmed against the plan: mean of last 5, probe samples + allowance, `<=` fits, no estimate -> local, no budget -> offload.
 
 ## Task 6 — The background monitor
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-27 20:41:00
 - Completed: —
 - Notes: —
 

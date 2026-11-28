@@ -20,3 +20,7 @@
 
 - A payload-builder helper (`_payload(**overrides)` over a valid local-path record) keeps each scenario test down to the fields that define it; round-trip is checked by iterating the posted dict against the stored row, with `pytest.approx` for floats.
 - `ruff format --check` flags a conditional-expression assert; compute `stored = getattr(...)` first and assert against `(approx(v) if float else v)`.
+
+## Task 5 — Phone-side config and pure modules
+- `estimateOffloadLatency` takes `nowMs` as a parameter rather than reading `performance.now()`, so the module stays pure and the age is reproducible; callers pass `performance.now()`.
+- `routerConfig.ts` validates both numbers as finite and positive; a partial or bad file falls back wholesale to defaults (`usedDefault: true`) rather than mixing.
