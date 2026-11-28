@@ -15,3 +15,8 @@
 ## Task 3 — record endpoint
 - Service tests use the ephemeral `postgres_engine` fixture, not SQLite (repo rule; SQLite also hides tz-awareness and Boolean behaviour). `ScanRecord.__table__` is typed `FromClause`, so a "missing table" test drops it with `text("DROP TABLE scan_records")` on the engine instead of `__table__.drop` plus a type-ignore; Postgres raises `sqlalchemy.exc.ProgrammingError`.
 - The shared `app` fixture now also overrides `get_scan_recorder` with a stub returning `"stub-scan-id"`, so no test hits a real DB via `POST /scans`. Failure tests need `TestClient(app, raise_server_exceptions=False)` to see the 500.
+
+## Task 4 — Record endpoint integration test
+
+- A payload-builder helper (`_payload(**overrides)` over a valid local-path record) keeps each scenario test down to the fields that define it; round-trip is checked by iterating the posted dict against the stored row, with `pytest.approx` for floats.
+- `ruff format --check` flags a conditional-expression assert; compute `stored = getattr(...)` first and assert against `(approx(v) if float else v)`.

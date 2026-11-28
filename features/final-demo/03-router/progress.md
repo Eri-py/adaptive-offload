@@ -19,14 +19,14 @@
 - Notes: 40 tests (was 32). Sent back once: the service test shipped an in-memory SQLite stand-in, which the repo rejects (coding-guidelines "No SQLite"; CLAUDE.md's exception exists to test against real Postgres) — replaced with the ephemeral `postgres_engine` fixture, table dropped for the failure case, ProgrammingError asserted. `server/tests/conftest.py` was changed outside the plan's file list: accepted, it adds a stub recorder override so no test can write to the real database via POST /scans, mirroring the existing classify-logger guard.
 
 ## Task 4 — Record endpoint integration test
-- Status: in progress
+- Status: completed
 - Started: 2026-11-27 20:38:36
-- Completed: —
-- Notes: —
+- Completed: 2026-11-27 20:39:50
+- Notes: 43 tests (3 added). Offload-with-join, local-without-estimate and fallback cases all round-trip through real ephemeral Postgres.
 
 ## Task 5 — Phone-side config and the pure decision modules
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-27 20:39:50
 - Completed: —
 - Notes: —
 
