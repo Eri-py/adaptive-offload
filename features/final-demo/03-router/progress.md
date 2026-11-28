@@ -55,7 +55,7 @@
 - Notes: tsc clean; 3 spec-02 components deleted with no stale references. Flow verified by reading: getEstimate()+decideRoute synchronous before any inference; recordOffload only for a chosen completed offload (a counterfactual offload deliberately does not feed the monitor, so the toggle cannot change decisions); totalWaitedMs fixed before the counterfactual runs; budget_met from the actual wait; classify_request_id only from a chosen completed offload. Two deviations for the reviewer: the estimate card says "N recent measurements" where the mockup said "3 round trips + probe" (NetworkEstimate exposes no kind breakdown), and after a fallback the record's chosen_* result fields hold the local answer while chosen_path stays "offload" — commented in the code but not in the DB model docstring an analyst would read.
 
 ## Task 10 — Regression test run
-- Status: in progress
+- Status: completed
 - Started: 2026-11-28 12:26:03
-- Completed: —
-- Notes: —
+- Completed: 2026-11-28 12:28:47
+- Notes: database ruff/mypy clean, 1 passed. server ruff/mypy clean, 43 passed. training ruff clean, 302 passed, mypy showing exactly the 9 known pre-existing ndarray errors in coco/. app tsc clean. 346 tests, none skipped. Nothing staged, so no commit for this task.
