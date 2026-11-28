@@ -188,7 +188,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   *claiming* a fit. A failed offload then falls back as designed. If the intended
   behaviour really is "no estimate wins", amend the spec's Deciding criterion and say so
   in a comment at `routingRule.ts:24` instead.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1: test no_budget before no_estimate"
 
 ## Suggestions
 

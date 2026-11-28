@@ -52,3 +52,4 @@
 - Budget is held in screen state (survives scans, not an app relaunch); no persistence layer was planned.
 - `StyleSheet.absoluteFillObject` is not in this RN typing; spell the absolute offsets out.
 - Switch is the stock RN `Switch` inside a `ListRow` trailing slot; there is no toggle component.
+- Review B1: `decideRoute` must test `no_budget` before `no_estimate`; with no budget nothing can fail to fit, so None always offloads (baseline runs depend on it). Order of early-return branches is exactly what a test table would have caught; the app has no runner, so re-read the order when touching this file.

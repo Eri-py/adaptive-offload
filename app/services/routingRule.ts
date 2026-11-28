@@ -21,8 +21,10 @@ export function decideRoute(
   predictedOffloadMs: number | null,
 ): RouteDecision {
   const base = { budgetMs, predictedOffloadMs };
-  if (predictedOffloadMs === null) return { ...base, path: 'local', reason: 'no_estimate' };
+  // Checked first: with no budget nothing can fail to fit, so no_estimate (which only stops
+  // a claimed fit we cannot show) does not apply. A failed offload falls back to local anyway.
   if (budgetMs === null) return { ...base, path: 'offload', reason: 'no_budget' };
+  if (predictedOffloadMs === null) return { ...base, path: 'local', reason: 'no_estimate' };
   // Local even if it too will miss the budget: not fitting is no reason to refuse to answer.
   return predictedOffloadMs <= budgetMs
     ? { ...base, path: 'offload', reason: 'fits' }
