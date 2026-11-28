@@ -17,6 +17,8 @@ export type ClassifyResponse = {
   top3: Top3Entry[];
   compute_ms: number;
   geometric_transform_applied: boolean;
+  // Id the server logged this request under; null if it was not logged (or an older server).
+  request_id: string | null;
 };
 
 export type HealthResponse = {
@@ -45,6 +47,8 @@ export type ClassifyOutcome = {
   roundTripMs: number;
   // The server's own compute; roundTripMs minus this is transfer plus server overhead, not transfer alone.
   serverComputeMs: number;
+  // Lets a scan record point back at the server's classify row.
+  requestId: string | null;
 };
 
 function fail<T>(failure: OffloadFailure): ClientResult<T> {
@@ -63,7 +67,7 @@ async function detailOf(response: Response): Promise<string> {
 }
 
 // Runs one request with a timeout; the timer is always cleared so it cannot fire late.
-async function request(
+export async function request(
   path: string,
   init: RequestInit,
   // Called right after fetch is handed the request, or never if the request fails first.
@@ -117,7 +121,9 @@ function isClassify(value: unknown): value is ClassifyResponse {
     typeof v.top2_margin === 'number' &&
     Array.isArray(v.top3) &&
     typeof v.compute_ms === 'number' &&
-    typeof v.geometric_transform_applied === 'boolean'
+    typeof v.geometric_transform_applied === 'boolean' &&
+    // Absent counts as null so an older server that omits the key still works.
+    (v.request_id === undefined || v.request_id === null || typeof v.request_id === 'string')
   );
 }
 
@@ -170,9 +176,10 @@ export async function classifyImage(
   return {
     ok: true,
     value: {
-      response: parsed.value,
+      response: { ...parsed.value, request_id: parsed.value.request_id ?? null },
       roundTripMs: sent.value.roundTripMs,
       serverComputeMs: parsed.value.compute_ms,
+      requestId: parsed.value.request_id ?? null,
     },
   };
 }

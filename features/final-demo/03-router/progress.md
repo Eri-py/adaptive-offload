@@ -37,14 +37,14 @@
 - Notes: tsc clean. Sent back once: the AppState listener was registered before the config read resolved, so a running setInterval could keep the 10s default period for the whole session even after a different configured interval loaded. Also normalised double quotes (prettier has no config in app/ and must not be run there).
 
 ## Task 7 — Client plumbing
-- Status: in progress
+- Status: completed
 - Started: 2026-11-28 12:17:36
-- Completed: —
-- Notes: —
+- Completed: 2026-11-28 12:18:34
+- Notes: tsc clean. `request()` exported from offloadClient so the record client reuses one timeout/abort implementation. A 2xx without a string id counts as not sent — correct, and it keeps the UI honest.
 
 ## Task 8 — Presentational components for the mockup
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-28 12:18:34
 - Completed: —
 - Notes: —
 

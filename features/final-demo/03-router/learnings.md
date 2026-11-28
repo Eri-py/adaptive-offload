@@ -31,3 +31,9 @@
 - `app/` has no `lint` npm script, so `npx tsc --noEmit` is the only gate.
 - Register the AppState listener only after `readRouterConfig()` settles: a `setInterval` fixes its period when created, so an early `active` event would pin the default interval for the session.
 - Running prettier in `app/` (no config) rewrites to double quotes; the codebase uses single quotes, so do not run it there.
+
+## Task 7 — Client plumbing
+- `app/` has no `lint` script; the gate is `npx tsc --noEmit` only.
+- `request()` in `offloadClient.ts` is now exported so `scanRecordClient.ts` reuses the timeout/abort logic.
+- `request_id` is normalized to null in `classifyImage` when absent (older server), so callers never see undefined.
+- `postScanRecord` returns `{sent:true,id}` or `{sent:false,reason,failure}`; a 2xx without a string `id` counts as not sent.
