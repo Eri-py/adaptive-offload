@@ -37,3 +37,9 @@
 - `request()` in `offloadClient.ts` is now exported so `scanRecordClient.ts` reuses the timeout/abort logic.
 - `request_id` is normalized to null in `classifyImage` when absent (older server), so callers never see undefined.
 - `postScanRecord` returns `{sent:true,id}` or `{sent:false,reason,failure}`; a 2xx without a string `id` counts as not sent.
+
+## Task 8 — Presentational components
+- `tabularNums` in `tokens.ts` must be typed `{ fontVariant: FontVariant[] }`, not `as const`: a readonly tuple is rejected by `TextStyle` when spread into `StyleSheet.create`.
+- Web tracking is in em; `tokens.ts` multiplies it out to points (17pt at -0.022em is -0.37).
+- `ListRow` takes `isFirst` (default false = draws the hairline), so a section's first row must pass it. `GroupedSection` has a `bare` prop for a control that sits on the page without a white card (segmented control).
+- Result/verdict components take a local `ResultOutcome`/`Verdict` shape so none import from `app/hooks/`; Task 9's screen maps the hook state onto them.

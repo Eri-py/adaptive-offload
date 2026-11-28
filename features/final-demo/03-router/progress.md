@@ -43,14 +43,14 @@
 - Notes: tsc clean. `request()` exported from offloadClient so the record client reuses one timeout/abort implementation. A 2xx without a string id counts as not sent — correct, and it keeps the UI honest.
 
 ## Task 8 — Presentational components for the mockup
-- Status: in progress
+- Status: completed
 - Started: 2026-11-28 12:18:34
-- Completed: —
-- Notes: —
+- Completed: 2026-11-28 12:21:09
+- Notes: tsc clean. 9 files; verified no hook imports, no hardcoded hex (all remaining hex is in the three spec-02 components Task 9 deletes), tokens-driven. ScanScreen still compiles against the old components as required.
 
 ## Task 9 — The scan flow and the rebuilt screen
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-11-28 12:21:09
 - Completed: —
 - Notes: —
 
