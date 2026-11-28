@@ -4,15 +4,18 @@ import type { OffloadFailure } from './offloadClient';
 // Field names match the server's ScanRecordRequest, so this stays snake_case on the wire.
 export type ScanRecord = {
   estimate_samples: number;
+  estimate_offload_samples: number;
+  estimate_probe_samples: number;
+  probe_allowance_ms: number;
   payload_bytes: number;
-  chosen_path: string;
+  chosen_path: 'local' | 'offload';
   offload_attempted: boolean;
   offload_failed: boolean;
   fell_back_to_local: boolean;
   total_waited_ms: number;
   budget_met: boolean;
   other_path_recorded: boolean;
-  photo_source: string;
+  photo_source: 'camera' | 'library' | 'sample';
   budget_ms?: number | null;
   predicted_offload_ms?: number | null;
   estimate_age_ms?: number | null;

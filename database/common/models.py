@@ -190,6 +190,13 @@ class ScanRecord(Base):
     columns hold the path the router did not choose, when it was also run for comparison.
     `budget_ms` null means the user chose no budget; `predicted_offload_ms` null means no
     offload estimate existed at decision time.
+
+    `chosen_path` records the routing decision. When `fell_back_to_local` is true, every
+    `chosen_*` measurement and prediction describes the on-device fallback run, so offload-path
+    analysis must filter `AND NOT fell_back_to_local`. `offload_attempted` also describes the
+    chosen path: a counterfactual offload shows up as `chosen_path='local'` with
+    `other_path_recorded` true. `estimate_samples` is `estimate_offload_samples` plus
+    `estimate_probe_samples`; probe samples are health-check times plus `probe_allowance_ms`.
     """
 
     __tablename__ = "scan_records"
@@ -202,6 +209,9 @@ class ScanRecord(Base):
     predicted_offload_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     estimate_age_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     estimate_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimate_offload_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimate_probe_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    probe_allowance_ms: Mapped[float] = mapped_column(Float, nullable=False)
     payload_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     chosen_path: Mapped[str] = mapped_column(String, nullable=False)
     offload_attempted: Mapped[bool] = mapped_column(Boolean, nullable=False)

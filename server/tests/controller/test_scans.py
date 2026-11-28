@@ -9,6 +9,9 @@ from api.dependencies.providers import get_scan_recorder
 
 _BODY: dict[str, Any] = {
     "estimate_samples": 4,
+    "estimate_offload_samples": 1,
+    "estimate_probe_samples": 3,
+    "probe_allowance_ms": 127.0,
     "payload_bytes": 2048,
     "chosen_path": "local",
     "offload_attempted": False,
@@ -48,6 +51,13 @@ def test_missing_required_field_is_422(client: TestClient, missing: str) -> None
     body = {key: value for key, value in _BODY.items() if key != missing}
 
     assert client.post("/scans", json=body).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("chosen_path", "offlaod"), ("photo_source", "gallery")]
+)
+def test_unknown_enum_value_is_422(client: TestClient, field: str, value: str) -> None:
+    assert client.post("/scans", json={**_BODY, field: value}).status_code == 422
 
 
 def test_insert_failure_is_not_200(app: FastAPI) -> None:

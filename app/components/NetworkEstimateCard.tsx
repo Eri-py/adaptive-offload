@@ -8,6 +8,8 @@ export interface NetworkEstimateCardProps {
   ageMs: number | null;
   // What the estimate was built from, e.g. '3 round trips + probe'.
   basis: string;
+  // Older than one probe interval, or no samples. Display only; the routing rule ignores it.
+  stale: boolean;
 }
 
 function formatAge(ageMs: number): string {
@@ -15,7 +17,7 @@ function formatAge(ageMs: number): string {
   return seconds < 1 ? 'just now' : `${seconds} s ago`;
 }
 
-export default function NetworkEstimateCard({ predictedMs, ageMs, basis }: NetworkEstimateCardProps): ReactElement {
+export default function NetworkEstimateCard({ predictedMs, ageMs, basis, stale }: NetworkEstimateCardProps): ReactElement {
   return (
     <GroupedSection
       header="Network estimate"
@@ -27,7 +29,7 @@ export default function NetworkEstimateCard({ predictedMs, ageMs, basis }: Netwo
         value={predictedMs === null ? 'No estimate yet' : `${Math.round(predictedMs)} ms`}
         valueTone="strong"
       />
-      <ListRow label="Updated" value={ageMs === null ? 'Never' : formatAge(ageMs)} />
+      <ListRow label="Updated" value={ageMs === null ? 'Never' : `${formatAge(ageMs)}${stale ? ' (stale)' : ''}`} />
       <ListRow label="From" value={basis} />
     </GroupedSection>
   );

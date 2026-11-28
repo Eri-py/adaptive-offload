@@ -43,6 +43,9 @@ export interface ScanDecision {
   route: RouteDecision;
   ageMs: number | null;
   sampleCount: number;
+  offloadSamples: number;
+  probeSamples: number;
+  probeAllowanceMs: number;
 }
 
 export type RecordState =
@@ -247,6 +250,9 @@ function buildRecord(i: RecordInputs): ScanRecord {
     predicted_offload_ms: decision.route.predictedOffloadMs,
     estimate_age_ms: decision.ageMs,
     estimate_samples: decision.sampleCount,
+    estimate_offload_samples: decision.offloadSamples,
+    estimate_probe_samples: decision.probeSamples,
+    probe_allowance_ms: decision.probeAllowanceMs,
     payload_bytes: i.payloadBytes,
     chosen_path: decision.route.path,
     offload_attempted: offloadAttempted,
@@ -331,7 +337,14 @@ export function useScan({ getEstimate, recordOffload }: UseScanInputs): UseScan 
       // the chosen path itself runs, so the estimate cannot move under the decision.
       const estimate = getEstimate();
       const route = decideRoute(options.budgetMs, estimate.predictedOffloadMs);
-      const decision: ScanDecision = { route, ageMs: estimate.ageMs, sampleCount: estimate.sampleCount };
+      const decision: ScanDecision = {
+        route,
+        ageMs: estimate.ageMs,
+        sampleCount: estimate.sampleCount,
+        offloadSamples: estimate.offloadSamples,
+        probeSamples: estimate.probeSamples,
+        probeAllowanceMs: estimate.probeAllowanceMs,
+      };
       const rejected: RoutePath = route.path === 'offload' ? 'local' : 'offload';
       patch({
         phase: 'running',

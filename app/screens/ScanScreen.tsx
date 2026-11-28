@@ -61,9 +61,11 @@ function formatSeconds(ageMs: number | null): string {
   return ageMs === null ? 'No estimate' : `${Math.round(ageMs / 1000)} s`;
 }
 
-function describeBasis(sampleCount: number): string {
-  if (sampleCount === 0) return 'No measurements yet';
-  return `${sampleCount} recent measurement${sampleCount === 1 ? '' : 's'}`;
+function describeBasis(offloadSamples: number, probeSamples: number): string {
+  if (offloadSamples + probeSamples === 0) return 'No measurements yet';
+  const round = `${offloadSamples} round trip${offloadSamples === 1 ? '' : 's'}`;
+  const probe = `${probeSamples} probe${probeSamples === 1 ? '' : 's'}`;
+  return `${round} + ${probe}`;
 }
 
 // Cancelled and picked produce no message: cancelling is not an error, and a pick clears any old one.
@@ -333,7 +335,8 @@ export default function ScanScreen(): ReactElement {
       <NetworkEstimateCard
         predictedMs={estimate.predictedOffloadMs}
         ageMs={estimate.ageMs}
-        basis={describeBasis(estimate.sampleCount)}
+        basis={describeBasis(estimate.offloadSamples, estimate.probeSamples)}
+        stale={estimate.stale}
       />
 
       <SourcePicker

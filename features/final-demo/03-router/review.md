@@ -209,7 +209,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   `chosen_*` measurement and prediction describes the on-device fallback, while
   `chosen_path` records the decision; offload-path analysis must filter
   `AND NOT fell_back_to_local`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1-S4, N3: record the estimate's provenance and document the dataset"
 
 #### S2 — `offload_attempted` describes the decision only, so a counterfactual offload is invisible in it
 
@@ -221,7 +221,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
 - **Fix:** One line in the docstring: `offload_attempted` describes the chosen path;
   a counterfactual offload shows up as `chosen_path='local'` with `other_path_recorded`
   true.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1-S4, N3: record the estimate's provenance and document the dataset"
 
 #### S3 — Nothing records whether an estimate came from round trips or from probes plus a constant
 
@@ -239,7 +239,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   them in the estimate card's "From" row, and add the two counts (or just
   `estimate_probe_samples`) to `ScanRecord`, `ScanRecordRequest` and migration `0006`
   before it is applied. Consider storing the allowance in force alongside them.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1-S4, N3: record the estimate's provenance and document the dataset"
 
 #### S4 — `chosen_path` and `photo_source` accept any string at the dataset's front door
 
@@ -251,7 +251,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
   `photo_source: Literal["camera", "library", "sample"]` in the contract. Pydantic then
   rejects a bad value as 422 and the app reports the record dropped — loud, not silent.
   Leave the columns as `String` (no enum columns, per the plan).
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1-S4, N3: record the estimate's provenance and document the dataset"
 
 #### S5 — `router-config.json` can be read but not written, so the probe interval is not changeable in practice
 
@@ -363,7 +363,7 @@ title scrolls, `ScanScreen.tsx:327`) and light-mode only (`tokens.ts:3-4`).
 - **Fix:** Either drop it, or use it in the estimate card to mark an estimate older than
   one probe interval — which would also serve the "inputs inspectable before scanning"
   requirement.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1-S4, N3: record the estimate's provenance and document the dataset"
 
 #### N4 — A superseded scan still posts its record, but a drop is never reported
 

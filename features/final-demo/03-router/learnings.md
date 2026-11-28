@@ -53,3 +53,10 @@
 - `StyleSheet.absoluteFillObject` is not in this RN typing; spell the absolute offsets out.
 - Switch is the stock RN `Switch` inside a `ListRow` trailing slot; there is no toggle component.
 - Review B1: `decideRoute` must test `no_budget` before `no_estimate`; with no budget nothing can fail to fit, so None always offloads (baseline runs depend on it). Order of early-return branches is exactly what a test table would have caught; the app has no runner, so re-read the order when touching this file.
+
+## Review fixes S1-S4, N3 (scan_records dataset)
+
+- Edited unapplied migration 0006 in place for the new columns (`estimate_offload_samples`, `estimate_probe_samples`, `probe_allowance_ms`, all not null). `probe_allowance_ms` is never unknown because it is always the config in force, even with zero samples, so `estimateOffloadLatency` returns it on every estimate.
+- Migration/model parity re-checked by mocking `op.create_table`: 36 columns, names, order, type classes and nullability identical.
+- `Literal` on `chosen_path`/`photo_source` is mirrored by a union in the app's `ScanRecord` wire type, so a typo is a compile error in the app and a 422 at the endpoint. Columns stay `String`.
+- `stale` now only drives a "(stale)" suffix on the estimate card's "Updated" row; the routing rule still ignores it.

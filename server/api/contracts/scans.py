@@ -1,5 +1,7 @@
 """Request/response models for the scan-record endpoint."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -8,15 +10,20 @@ class ScanRecordRequest(BaseModel):
 
     `budget_ms` null means the user chose no budget; `predicted_offload_ms` null means no
     offload estimate existed at decision time. `total_waited_ms` is the user-visible wait,
-    including a failed offload plus any fallback run.
+    including a failed offload plus any fallback run. `chosen_path` is the routing decision; when
+    `fell_back_to_local` is true every `chosen_*` measurement and prediction describes the
+    on-device fallback, so offload-path analysis must filter `AND NOT fell_back_to_local`.
     """
 
     budget_ms: float | None = None
     predicted_offload_ms: float | None = None
     estimate_age_ms: float | None = None
     estimate_samples: int
+    estimate_offload_samples: int
+    estimate_probe_samples: int
+    probe_allowance_ms: float
     payload_bytes: int
-    chosen_path: str
+    chosen_path: Literal["local", "offload"]
     offload_attempted: bool
     offload_failed: bool
     fell_back_to_local: bool
@@ -39,7 +46,7 @@ class ScanRecordRequest(BaseModel):
     other_correct: bool | None = None
     true_label: int | None = None
     true_species: str | None = None
-    photo_source: str
+    photo_source: Literal["camera", "library", "sample"]
     photo_file: str | None = None
     classify_request_id: str | None = None
 

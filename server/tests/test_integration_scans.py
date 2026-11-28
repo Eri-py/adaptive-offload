@@ -25,6 +25,9 @@ def _payload(**overrides: Any) -> dict[str, Any]:
         "predicted_offload_ms": 420.5,
         "estimate_age_ms": 1500.0,
         "estimate_samples": 6,
+        "estimate_offload_samples": 2,
+        "estimate_probe_samples": 4,
+        "probe_allowance_ms": 127.0,
         "payload_bytes": 48213,
         "chosen_path": "local",
         "offload_attempted": False,
@@ -96,7 +99,13 @@ def test_offload_record_with_classify_request_id(app: FastAPI, postgres_engine: 
 
 
 def test_local_record_without_offload_estimate(app: FastAPI, postgres_engine: Engine) -> None:
-    payload = _payload(predicted_offload_ms=None, estimate_age_ms=None, estimate_samples=0)
+    payload = _payload(
+        predicted_offload_ms=None,
+        estimate_age_ms=None,
+        estimate_samples=0,
+        estimate_offload_samples=0,
+        estimate_probe_samples=0,
+    )
 
     scan_id = _post(app, postgres_engine, payload)
 

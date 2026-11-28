@@ -10,6 +10,9 @@ from api.services.scans.record import record_scan
 _REQUEST = ScanRecordRequest(
     budget_ms=500.0,
     estimate_samples=4,
+    estimate_offload_samples=1,
+    estimate_probe_samples=3,
+    probe_allowance_ms=127.0,
     payload_bytes=2048,
     chosen_path="offload",
     offload_attempted=True,

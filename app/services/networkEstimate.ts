@@ -14,6 +14,11 @@ export type NetworkEstimate = {
   // Null when there are no samples.
   predictedOffloadMs: number | null;
   sampleCount: number;
+  // sampleCount split by kind: probe samples lean on probeAllowanceMs rather than a round trip.
+  offloadSamples: number;
+  probeSamples: number;
+  // The constant added to each probe sample; carried so a record can attribute the estimate.
+  probeAllowanceMs: number;
   // Age of the newest sample at nowMs; null when there are no samples.
   ageMs: number | null;
   // True when there are no samples or the newest is older than one probe interval.
@@ -35,17 +40,29 @@ export function estimateOffloadLatency(
 ): NetworkEstimate {
   const recent = history.slice(-MAX_SAMPLES);
   if (recent.length === 0) {
-    return { predictedOffloadMs: null, sampleCount: 0, ageMs: null, stale: true };
+    return {
+      predictedOffloadMs: null,
+      sampleCount: 0,
+      offloadSamples: 0,
+      probeSamples: 0,
+      probeAllowanceMs,
+      ageMs: null,
+      stale: true,
+    };
   }
   const total = recent.reduce(
     (sum, s) => sum + (s.kind === 'probe' ? s.latencyMs + probeAllowanceMs : s.latencyMs),
     0,
   );
+  const offloadSamples = recent.filter((s) => s.kind === 'offload').length;
   const newest = recent[recent.length - 1];
   const ageMs = Math.max(0, nowMs - newest.takenAtMs);
   return {
     predictedOffloadMs: total / recent.length,
     sampleCount: recent.length,
+    offloadSamples,
+    probeSamples: recent.length - offloadSamples,
+    probeAllowanceMs,
     ageMs,
     stale: ageMs > probeIntervalMs,
   };
