@@ -20,3 +20,10 @@
 - A wrong header also raises ValueError. `datetime.fromisoformat` accepts `Z` on Python 3.11+, which counts as an offset.
 - `label_scans` returns a new frame of in-window rows only (excluded dropped) plus the excluded count; it expects `recorded_at` to be tz-aware.
 - Gate: ruff clean, mypy 9 pre-existing errors, 4 new tests pass.
+
+## Task 4 (records and metrics)
+
+- `read_scans` is `pd.read_sql(select(DetectionScan), connection)`: nullable ints (`phone_found`, `known_objects`) come back as float with NaN, timestamps as tz-aware datetimes, `budget_met` as bool. Metrics coerce through `pd.to_numeric` so hand-built frames with `None` also work.
+- Result shape: every metric returns a dict keyed by condition plus `OVERALL` ("overall"); latency is nested `condition -> path` with `ALL_PATHS` ("all") for every path together. Empty groups are `None` (latency, accuracy, compute saved, path split); `PredictionError` is always present with `None` statistics when `n == 0`, because it still carries the unpredicted-server count.
+- `bootstrap_ci` takes a 1-D or 2-D array and a statistic over the resampled array; the accuracy ratio resamples rows of (server_found, final_found, known_objects). Tests pass `resamples=300` for speed; the default is 10_000.
+- Gate: ruff clean, mypy 9 pre-existing errors (a `to_numpy` return needed an annotated local to avoid `no-any-return`), 57 tests in `tests/analysis` pass.

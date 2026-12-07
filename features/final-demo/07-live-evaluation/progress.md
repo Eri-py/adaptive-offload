@@ -19,10 +19,10 @@
 - Notes: 44 tests in tests/analysis pass (4 new); ruff clean; mypy 9 pre-existing.
 
 ## Task 4 — Records and metrics
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:18:59
+- Completed: 2026-12-06 23:21:07
+- Notes: 57 tests in tests/analysis pass (13 new); ruff clean; mypy 9 pre-existing. API: analysis.live.metrics.compute_metrics -> LiveMetrics.
 
 ## Task 5 — Figures, findings file and the command
 - Status: not started
