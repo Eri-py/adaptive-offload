@@ -11,14 +11,12 @@ import { detectImage } from '../services/offloadClient';
 import type { ChosenPhoto } from '../services/pickPhoto';
 import type { Detection } from '../services/postprocess';
 import { preparePhoto } from '../services/preparePhoto';
+import { recordCompletedScan } from '../services/recordCompletedScan';
+import type { RecordStatus } from '../services/recordCompletedScan';
 
 export type DetectionPhase = 'idle' | 'preparing' | 'running' | 'answered' | 'failed';
 
-export type RecordStatus =
-  | { status: 'idle' }
-  | { status: 'sending' }
-  | { status: 'sent'; id: string }
-  | { status: 'dropped'; reason: string };
+export type { RecordStatus };
 
 // Size of the prepared image; the frozen frame is drawn from `photo.uri` at this aspect.
 export type PreparedInfo = { width: number; height: number; byteCount: number };
@@ -140,27 +138,17 @@ export function useDetectionScan({
         patch({ phase: 'failed', error: result.error });
         return;
       }
-      if (scanId.current !== id) return;
-      setModelError(null);
+      // The scan is recorded even if the user dismissed it while it finished; only UI state is
+      // guarded by the scan id (patch ignores stale ids).
+      if (scanId.current === id) setModelError(null);
       patch({ outcome: result.outcome, record: { status: 'sending' } });
-      try {
-        onOutcome(result.outcome);
-      } catch (error) {
-        console.warn('onOutcome failed', error);
-      }
-
       // Sent last, after the answer is on screen, so recording never lengthens the scan.
       // A failure is shown as a device-side note; nothing retries and nothing blocks the next scan.
-      await afterPaint();
-      let record: RecordStatus;
-      try {
-        const sent = await postDetectionScan(buildDetectionScanRecord(result.outcome));
-        record = sent.sent
-          ? { status: 'sent', id: sent.id }
-          : { status: 'dropped', reason: sent.reason };
-      } catch (error) {
-        record = { status: 'dropped', reason: String(error) };
-      }
+      const record = await recordCompletedScan(result.outcome, {
+        onOutcome,
+        post: (outcome) => postDetectionScan(buildDetectionScanRecord(outcome)),
+        beforePost: afterPaint,
+      });
       patch({ record });
     },
     [getEstimate, recordOffload, onOutcome],
