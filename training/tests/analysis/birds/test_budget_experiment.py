@@ -26,12 +26,15 @@ from analysis.birds.budget_experiment import (
     format_report,
     grid_accuracy,
     records_from_frames,
+    run_experiment,
     run_on_engine,
     tune_accuracy_threshold,
     tune_threshold,
     tuned_thresholds,
     validate_budgets,
+    verdict_grid,
 )
+from analysis.birds.grid_plot import Verdict
 from analysis.birds.policies import Band
 from analysis.birds.records import DATASET_NAME
 
@@ -297,3 +300,51 @@ def test_report_shows_both_bootstrap_intervals() -> None:
         assert f"cascade ({measure}): threshold" in report
     assert "vs budget-only 95% CI" in report
     assert "vs always-local 95% CI" in report
+
+
+def test_verdict_grid_has_one_entry_per_cell_matching_its_interval() -> None:
+    records = _tiny()
+    results, _, _ = run_experiment(
+        records,
+        records,
+        budgets=[50.0, 100.0, 200.0, 400.0],
+        server_compute_ms=10.0,
+        payload_kb=11.39,
+    )
+    grid = verdict_grid(results)
+
+    assert len(grid.cells) == 36
+    assert len(grid.budgets_ms) == 4 and len(grid.networks) == 3 and len(grid.local_ms) == 3
+    for budget, by_condition in results.items():
+        for condition, cells in by_condition.items():
+            for result in cells:
+                interval = result.cascades["top2_margin"].vs_budget_only
+                verdict = grid.cells[(budget, condition, result.cell.local_ms)].verdict
+                if interval.ci_low > 0:
+                    assert verdict is Verdict.USEFUL
+                elif interval.ci_high < 0:
+                    assert verdict is Verdict.CASCADE_WORSE
+                else:
+                    assert verdict is Verdict.NOT_USEFUL
+                assert (
+                    grid.cells[(budget, condition, result.cell.local_ms)].band == result.band.value
+                )
+
+
+def test_offload_without_escalation_is_classified_cascade_worse() -> None:
+    """Offload fits but escalation does not: the cascade is always-local while budget-only
+    offloads, so the cascade is below budget-only wherever the large model is more accurate."""
+    large_better = _records([0.0] * 6, [1.0] * 6, [0.1] * 6, [0.1] * 6)
+    results, _, _ = run_experiment(
+        large_better,
+        large_better,
+        budgets=[50.0, 100.0, 200.0, 400.0],
+        server_compute_ms=10.0,
+        payload_kb=11.39,
+    )
+    worse = [
+        grid_cell
+        for grid_cell in verdict_grid(results).cells.values()
+        if grid_cell.band == Band.OFFLOAD_NO_ESCALATION.value
+    ]
+    assert worse and all(c.verdict is Verdict.CASCADE_WORSE for c in worse)

@@ -35,6 +35,7 @@ from analysis.birds.conditions import (
     SMALL_DESKTOP_CPU_MS,
     named_offload_costs,
 )
+from analysis.birds.grid_plot import GridCell, GridData, classify_verdict, plot_verdict_grid
 from analysis.birds.policies import Band, classify_band, lockout_width_ms, oracle_actions, outcomes
 from analysis.birds.records import (
     CONFIDENCE_MEASURES,
@@ -66,9 +67,9 @@ DEFAULT_BUDGETS_MS = (50.0, 100.0, 200.0, 400.0)
 MARKED_LOCAL_MS = (SMALL_DESKTOP_CPU_MS, 20.0, 50.0)
 # The confidence measure drawn in the figure: the margin recovers more of the gap at every level.
 FIGURE_MEASURE = "top2_margin"
-DEFAULT_FIGURE = (
-    Path(__file__).resolve().parents[3] / "findings" / "birds-latency-budget-boundary.png"
-)
+_FINDINGS_DIR = Path(__file__).resolve().parents[3] / "findings"
+DEFAULT_FIGURE = _FINDINGS_DIR / "birds-latency-budget-boundary.png"
+DEFAULT_GRID_FIGURE = _FINDINGS_DIR / "birds-36-cell-grid.png"
 
 
 @dataclass(frozen=True)
@@ -448,6 +449,26 @@ def run_experiment(
     return results, offload_costs, panels
 
 
+def verdict_grid(results: dict[float, dict[str, list[CellResult]]]) -> GridData:
+    """One verdict per reported cell, from `FIGURE_MEASURE`'s interval against budget-only."""
+    cells: dict[tuple[float, str, float], GridCell] = {}
+    for budget, by_condition in results.items():
+        for condition, condition_cells in by_condition.items():
+            for result in condition_cells:
+                interval = result.cascades[FIGURE_MEASURE].vs_budget_only
+                cells[(budget, condition, result.cell.local_ms)] = GridCell(
+                    verdict=classify_verdict(interval.ci_low, interval.ci_high),
+                    band=result.band.value,
+                )
+    first = next(iter(results.values()))
+    return GridData(
+        budgets_ms=list(results),
+        networks=list(first),
+        local_ms=[c.cell.local_ms for c in next(iter(first.values()))],
+        cells=cells,
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Birds cascade under a hard latency budget, from stored predictions."
@@ -468,6 +489,9 @@ def main() -> None:
         help="Budgets in ms (default: %(default)s).",
     )
     parser.add_argument("--figure", default=str(DEFAULT_FIGURE), help="Boundary figure path.")
+    parser.add_argument(
+        "--grid-figure", default=str(DEFAULT_GRID_FIGURE), help="36-cell verdict grid path."
+    )
     args = parser.parse_args()
 
     load_dotenv(ENV_PATH)
@@ -477,6 +501,7 @@ def main() -> None:
         server_compute_ms=args.server_compute_ms,
         payload_kb=args.payload_kb,
         figure_path=args.figure,
+        grid_figure_path=args.grid_figure,
     )
 
 
@@ -487,9 +512,11 @@ def run_on_engine(
     server_compute_ms: float,
     payload_kb: float,
     figure_path: str | Path,
+    grid_figure_path: str | Path | None = None,
 ) -> None:
-    """Load both splits, print the report, write the figure. Both
-    splits are loaded (and budgets validated) before anything is written."""
+    """Load both splits, print the report, write the boundary figure and, when a path is
+    given, the verdict grid. Both splits are loaded (and budgets validated) before anything is
+    written."""
     validation = load_records(engine, VALIDATION_SPLIT)
     test = load_records(engine, TEST_SPLIT)
 
@@ -503,6 +530,9 @@ def run_on_engine(
     print(format_report(results, offload_costs))
     plot_boundary_maps(panels, BoundaryMarks(condition_offload_ms=offload_costs), figure_path)
     print(f"\nWrote {figure_path}")
+    if grid_figure_path is not None:
+        plot_verdict_grid(verdict_grid(results), grid_figure_path)
+        print(f"Wrote {grid_figure_path}")
 
 
 if __name__ == "__main__":

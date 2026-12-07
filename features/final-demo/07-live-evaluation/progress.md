@@ -7,10 +7,10 @@
 - Notes: 34 tests pass; ruff clean; mypy 9 pre-existing. RECORD_COMMAND still names the removed birds.evaluation.predictions (left unchanged; revisit in docs task).
 
 ## Task 2 — 36-cell verdict grid
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:16:48
+- Completed: 2026-12-06 23:18:16
+- Notes: 40 tests in tests/analysis pass (6 new); ruff clean; mypy 9 pre-existing.
 
 ## Task 3 — Time windows
 - Status: not started
