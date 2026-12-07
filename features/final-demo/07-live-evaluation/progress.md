@@ -43,7 +43,7 @@
 - Notes: First attempt damaged findings/birds.md (non-unique anchor); reverted with the user's OK and redone with unique, count-checked replacements. coding-guidelines lists training/analysis/.
 
 ## Task 8 — Regression test run
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:27:48
+- Completed: 2026-12-06 23:28:25
+- Notes: training 330 passed, ruff clean, mypy 9 pre-existing; server 39 passed, ruff+mypy clean; database 4 passed, mypy clean; app 144 Jest + tsc clean.
