@@ -19,10 +19,10 @@
 - Notes: 73 cascade tests pass.
 
 ## Task 4 — Run the data steps (needs Postgres)
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:17:03
+- Completed: 2026-12-06 20:18:23
+- Notes: evaluate/samples/fixtures run on live DB; threshold unchanged; 21 of 24 samples changed (random draw over the 2014 eligible photos), 12/12 split.
 
 ## Task 5 — `detection_scans` model and migration 0008
 - Status: not started

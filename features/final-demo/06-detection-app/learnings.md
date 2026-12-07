@@ -12,3 +12,8 @@
 - `matched` is counted by calling `score_accuracy(pred, [gt]) == 1.0` per ground-truth box, so it cannot drift from the scorer. `build_entry` raises if `found/known != score_accuracy`, and if postprocess of the densified sparse columns differs from the full postprocess.
 - `densify` takes a `torch.Size` (mypy rejects `tuple[int, ...]` for a 3-tuple).
 - Fixture generator not run yet: task 4 runs `python -m coco.cascade.fixtures` after samples are regenerated.
+
+## Task 4 — Data steps
+- Ran evaluate, samples, fixtures in order against live Postgres. `detection.json` diff is only the added `cascade.test` block (threshold untouched); `accuracy_given_up` 0.008937 matches the findings 0.0089. 2,014 of 2,476 test images are eligible; 24 samples (12/12 around the threshold, confirmed from fixture `image_score`s), min short side 293, no short-side warnings.
+- Fixtures file is about 1.9 MB (24 entries, one has zero phone detections). The fixtures step prints noisy TF/torch warnings; the useful line is the last "wrote 24 entries".
+- Samples step deletes the previous 21+ jpgs it replaces, so git shows old sample files as deleted; expected.
