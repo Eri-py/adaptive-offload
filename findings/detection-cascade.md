@@ -33,8 +33,15 @@ figure below is copied from the output of the four commands under
 | ROC AUC (score vs phone >= server) | 0.6585 |
 
 An AUC of 0.6585 means the phone's confidence is only a weak signal for when
-the phone is as good as the server. That is why the cascade has to escalate
-most images to stay within tolerance.
+the phone is as good as the server. For comparison, attempt 1's standalone
+quick check (`findings/coco-router.md`) put its confidence-feature AUC at
+about 0.71, and the birds cascade's confidence AUC was 0.844 to 0.854
+(`findings/birds.md`). This run's lower figure could come from the pipeline
+differences from attempt 1 (square letterbox, TFLite phone records, images
+with no ground truth excluded) or from the task itself; this report does not
+test which. A weak score and the 0.16 gap between always-local and
+always-server both push the cascade toward escalating most images to stay
+within tolerance.
 
 ## Test (frozen threshold, one run)
 
@@ -51,7 +58,9 @@ most images to stay within tolerance.
   above 0.01, so the test result is within tolerance on its point estimate
   only, not with confidence.
 - The saving is modest: about one image in nine stays on the phone. The gain
-  is real but small, and it is bounded by the weak score signal (AUC 0.6585).
+  is real but small. It is limited by the phone/server accuracy gap (0.16 on
+  validation, against a 0.01 tolerance) and the score's ranking quality (AUC
+  0.6585) together; this report does not separate the two.
 
 ## Caveats
 
