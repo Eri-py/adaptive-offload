@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.eriol.adaptiveoffload.bench",
@@ -27,8 +27,14 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can photograph a bird to identify.",
-          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can pick a bird picture to identify."
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can pick a photo to detect objects in."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera to detect objects in what you photograph.",
+          "recordAudioAndroid": false
         }
       ]
     ],

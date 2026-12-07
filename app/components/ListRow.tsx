@@ -1,6 +1,11 @@
+import { useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, metrics, tabularNums, type } from '../theme/tokens';
+import type { SourceKind } from '../services/explain';
+import { metrics, tabularNums, type } from '../theme/tokens';
+import type { Palette } from '../theme/tokens';
+import { useTheme } from '../theme/useTheme';
+import SourceTag from './SourceTag';
 
 export type Tone = 'default' | 'good' | 'bad';
 export type TagTone = 'neutral' | 'tint' | 'good' | 'bad' | 'warn';
@@ -19,46 +24,23 @@ export interface ListRowProps {
   title?: string;
   titleTone?: Tone;
   subtitle?: string;
-  // A measurement read in place: 22pt semibold.
-  measure?: string;
-  measureDim?: boolean;
-  measureCaption?: string;
   // Right-hand value; `strong` is the label colour at semibold.
   value?: string;
   valueTone?: Tone | 'strong';
   tag?: RowTag;
+  // Where the figure came from, shown beside the label.
+  source?: SourceKind | null;
+  // A glyph before the label; the hairline then starts after it.
+  leading?: ReactNode;
+  // Struck through in tertiary: what did not run.
+  skipped?: boolean;
   trailing?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
 }
 
-const TONE_COLOR: Record<Tone, string> = {
-  default: colors.label,
-  good: colors.green,
-  bad: colors.red,
-};
-
-const TAG_BACKGROUND: Record<TagTone, string> = {
-  neutral: colors.fillTertiary,
-  tint: colors.tagTint,
-  good: colors.tagGood,
-  bad: colors.tagBad,
-  warn: colors.tagWarn,
-};
-
-const TAG_COLOR: Record<TagTone, string> = {
-  neutral: colors.labelSecondary,
-  tint: colors.blue,
-  good: colors.green,
-  bad: colors.red,
-  warn: colors.orange,
-};
-
-function valueColor(tone: Tone | 'strong' | undefined): string {
-  if (tone === undefined) return colors.labelSecondary;
-  if (tone === 'strong' || tone === 'default') return colors.label;
-  return TONE_COLOR[tone];
-}
+// Where the hairline starts when a 28pt glyph leads: at the label text, as in the mockup.
+const LEADING_SEPARATOR_INSET = 60;
 
 export default function ListRow({
   isFirst = false,
@@ -66,47 +48,83 @@ export default function ListRow({
   title,
   titleTone = 'default',
   subtitle,
-  measure,
-  measureDim = false,
-  measureCaption,
   value,
   valueTone,
   tag,
+  source = null,
+  leading,
+  skipped = false,
   trailing,
   onPress,
   disabled = false,
 }: ListRowProps): ReactElement {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const toneColor: Record<Tone, string> = {
+    default: theme.label,
+    good: theme.green,
+    bad: theme.red,
+  };
+  const tagBackground: Record<TagTone, string> = {
+    neutral: theme.fillTertiary,
+    tint: theme.tagTint,
+    good: theme.tagGood,
+    bad: theme.tagBad,
+    warn: theme.tagWarn,
+  };
+  const tagColor: Record<TagTone, string> = {
+    neutral: theme.labelSecondary,
+    tint: theme.blue,
+    good: theme.green,
+    bad: theme.red,
+    warn: theme.orange,
+  };
+  const valueColor =
+    valueTone === undefined
+      ? theme.labelSecondary
+      : valueTone === 'strong' || valueTone === 'default'
+        ? theme.label
+        : toneColor[valueTone];
   const stacked = subtitle !== undefined;
 
   const content = (
     <View style={[styles.row, stacked && styles.rowStacked]}>
-      {isFirst ? null : <View style={styles.separator} />}
+      {isFirst ? null : (
+        <View
+          style={[styles.separator, leading !== undefined && { left: LEADING_SEPARATOR_INSET }]}
+        />
+      )}
       {stacked ? (
         <>
-          <Text style={[styles.title, { color: TONE_COLOR[titleTone] }]}>{title}</Text>
+          <Text style={[styles.title, { color: toneColor[titleTone] }]}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </>
       ) : (
         <>
+          {leading}
           <View style={styles.labelBox}>
-            {label !== undefined ? <Text style={styles.label}>{label}</Text> : null}
+            {label !== undefined ? (
+              <Text style={[styles.label, skipped && styles.skipped]}>{label}</Text>
+            ) : null}
             {title !== undefined ? (
-              <Text style={[styles.title, { color: TONE_COLOR[titleTone] }]}>{title}</Text>
+              <Text style={[styles.title, { color: toneColor[titleTone] }]}>{title}</Text>
             ) : null}
-            {measure !== undefined ? (
-              <Text style={styles.captionLine}>
-                <Text style={[styles.measure, measureDim && styles.measureDim]}>{measure}</Text>
-                {measureCaption !== undefined ? <Text style={styles.caption}> {measureCaption}</Text> : null}
-              </Text>
-            ) : null}
+            {source !== null ? <SourceTag source={source} /> : null}
           </View>
           {value !== undefined ? (
-            <Text style={[styles.value, { color: valueColor(valueTone) }, valueTone === 'strong' && styles.strong]}>
+            <Text
+              style={[styles.value, { color: valueColor }, valueTone === 'strong' && styles.strong]}
+            >
               {value}
             </Text>
           ) : null}
           {tag !== undefined ? (
-            <Text style={[styles.tag, { backgroundColor: TAG_BACKGROUND[tag.tone], color: TAG_COLOR[tag.tone] }]}>
+            <Text
+              style={[
+                styles.tag,
+                { backgroundColor: tagBackground[tag.tone], color: tagColor[tag.tone] },
+              ]}
+            >
               {tag.label}
             </Text>
           ) : null}
@@ -118,47 +136,57 @@ export default function ListRow({
 
   if (onPress === undefined) return content;
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
       {content}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: metrics.rowGap,
-    minHeight: metrics.minRowHeight,
-    paddingVertical: metrics.rowPaddingVertical,
-    paddingHorizontal: metrics.sideMargin,
-  },
-  rowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2, paddingTop: 10, paddingBottom: 12 },
-  separator: {
-    position: 'absolute',
-    top: 0,
-    left: metrics.separatorInset,
-    right: 0,
-    height: metrics.hairline,
-    backgroundColor: colors.separator,
-  },
-  labelBox: { flex: 1 },
-  label: { ...type.body, color: colors.label },
-  title: { ...type.headline },
-  subtitle: { ...type.body, ...tabularNums, color: colors.labelSecondary },
-  value: { ...type.body, ...tabularNums },
-  strong: { fontWeight: type.headline.fontWeight },
-  measure: { ...type.title2, ...tabularNums, color: colors.label },
-  measureDim: { color: colors.labelSecondary },
-  captionLine: { color: colors.label },
-  caption: { ...type.footnote, ...tabularNums, color: colors.labelSecondary },
-  tag: {
-    ...type.caption2,
-    ...tabularNums,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: metrics.tagRadius,
-    overflow: 'hidden',
-  },
-  pressed: { opacity: 0.4 },
-});
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: metrics.rowGap,
+      minHeight: metrics.minRowHeight,
+      paddingVertical: metrics.rowPaddingVertical,
+      paddingHorizontal: metrics.sideMargin,
+    },
+    rowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 2,
+      paddingTop: 10,
+      paddingBottom: 12,
+    },
+    separator: {
+      position: 'absolute',
+      top: 0,
+      left: metrics.separatorInset,
+      right: 0,
+      height: metrics.hairline,
+      backgroundColor: theme.separator,
+    },
+    // The label and its source tag wrap together on narrow widths.
+    labelBox: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+    label: { ...type.body, color: theme.label },
+    skipped: { color: theme.labelTertiary, textDecorationLine: 'line-through' },
+    title: { ...type.headline },
+    subtitle: { ...type.body, ...tabularNums, color: theme.labelSecondary },
+    value: { ...type.body, ...tabularNums },
+    strong: { fontWeight: type.headline.fontWeight },
+    tag: {
+      ...type.caption2,
+      ...tabularNums,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: metrics.tagRadius,
+      overflow: 'hidden',
+    },
+    pressed: { opacity: 0.4 },
+  });

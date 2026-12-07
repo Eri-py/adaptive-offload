@@ -1,6 +1,6 @@
 """Shared ORM models for the data-gen simulator and (later) the offload API.
 
-Ten tables, all owned here per `.claude/coding-guidelines.md`'s Database
+Eleven tables, all owned here per `.claude/coding-guidelines.md`'s Database
 section: `simulation_runs` (one row per simulator invocation, holding the
 resolved config snapshot), `simulation_results` (one row per frame ×
 condition pair, FK'd to its run), `scene_complexity` (one row per frame,
@@ -12,8 +12,8 @@ holding per-photo classifier predictions), and `classify_requests` (one row
 per request served by the bird-classification endpoint), and `scan_records`
 (one row per photo scan routed on the phone), `detection_predictions`
 (one row per (dataset, image, model), holding cached detections and their
-accuracy), and `detect_requests` (one row per request served by the detection
-endpoint).
+accuracy), `detect_requests` (one row per request served by the detection
+endpoint), and `detection_scans` (one row per photo scanned in the detection app).
 """
 
 import enum
@@ -286,3 +286,80 @@ class DetectRequest(Base):
     image_score: Mapped[float] = mapped_column(Float, nullable=False)
     compute_ms: Mapped[float] = mapped_column(Float, nullable=False)
     total_ms: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class DetectionScan(Base):
+    """One row per photo scanned in the detection app, with its routing decision and outcome.
+
+    Column groups:
+    - Row: `id` and `recorded_at`.
+    - Photo: where it came from (`photo_source`: sample/camera/library), the sample's
+      dataset image id when it is one, and the size sent (`payload_bytes`, dimensions).
+    - Decision: the inputs to the routing rule (`image_score`, `threshold`, `budget_ms`,
+      `phone_ms` = decode + model + postprocess, `remaining_budget_ms` after the phone ran,
+      the round-trip estimate and its sample counts and age, `probe_allowance_ms`).
+    - Outcome: the `path` taken (phone/server/phone_kept), the `reason`
+      (confident/fits/no_budget/over_budget/no_estimate/server_failed), and any
+      escalation failure.
+    - Phone timings: prepare (outside the budget), decode (native JPEG decode plus input
+      tensor build), model and postprocess, in ms.
+    - Server: round trip, server compute and request id; all null when the server didn't run.
+    - Totals: `total_wait_ms` (phone start to answer) and `budget_met` (true with no budget).
+    - Per run: detection counts and, for samples, ground-truth counts (`*_found` of
+      `known_objects`) for the phone and server runs.
+    - Other path: whether `server_*` describes a counterfactual run of the path not taken,
+      and why that run failed if it did.
+    """
+
+    __tablename__ = "detection_scans"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+    photo_source: Mapped[str] = mapped_column(String, nullable=False)
+    sample_image_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    image_width: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_height: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    image_score: Mapped[float] = mapped_column(Float, nullable=False)
+    threshold: Mapped[float] = mapped_column(Float, nullable=False)
+    budget_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    phone_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    remaining_budget_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    predicted_round_trip_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimate_age_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimate_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimate_offload_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimate_probe_samples: Mapped[int] = mapped_column(Integer, nullable=False)
+    probe_allowance_ms: Mapped[float] = mapped_column(Float, nullable=False)
+
+    path: Mapped[str] = mapped_column(String, nullable=False)
+    reason: Mapped[str] = mapped_column(String, nullable=False)
+    escalation_failed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    failure_kind: Mapped[str | None] = mapped_column(String, nullable=True)
+    failure_message: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    phone_prepare_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    phone_decode_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    phone_model_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    phone_postprocess_ms: Mapped[float] = mapped_column(Float, nullable=False)
+
+    server_round_trip_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    server_compute_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    server_request_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    total_wait_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    budget_met: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+    phone_detections: Mapped[int] = mapped_column(Integer, nullable=False)
+    phone_found: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    server_detections: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    server_image_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    server_found: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    known_objects: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    other_path_recorded: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    other_path_failure: Mapped[str | None] = mapped_column(String, nullable=True)

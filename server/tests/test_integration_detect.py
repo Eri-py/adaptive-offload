@@ -1,7 +1,6 @@
 """End-to-end detect test: real non-square JPEG in, response out, one logged row.
 
-The writer is bound to the ephemeral Postgres engine via a dependency override, mirroring
-`test_integration_classify.py`.
+The writer is bound to the ephemeral Postgres engine via a dependency override.
 """
 
 import io

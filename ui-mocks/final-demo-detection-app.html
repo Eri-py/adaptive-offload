@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Detect — the app and its explanation — mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================================
+   MODE: full iOS system, inherited from ui-mocks/final-demo-ui-refinement.html
+   (spec 04). Same tokens, same phone frame, same grouped-list and sheet
+   classes; everything on screen is new.
+
+   The argument this mock makes:
+   1. The app is a detector, not an instrument. The research screens put the
+      routing numbers in front of every scan; here the first thing anyone sees
+      is a camera and a shutter, and the first thing after a scan is boxes on
+      the photo. The routing is still visible, in one place: a chip on the
+      result that says where it ran.
+   2. The research lives behind one button. "How did it get this?" opens a
+      sheet that tells the story of that one scan: why it ran where it did,
+      what it saved, and what it cost. Savings and costs get equal weight,
+      because a sheet that only shows savings is an advert, not an explanation.
+   3. Every number on the sheet says where it came from. "Measured", "live
+      estimate" and "from the test set" are different kinds of claim, and the
+      sheet labels each one rather than presenting them as one kind of fact.
+   4. The camera chrome is always dark, as the system camera is. Sheets follow
+      the device appearance; the last two cards force light and dark on the
+      same sheet.
+   ============================================================================ */
+
+
+:root {
+  --label:              #000000;
+  --label-secondary:    rgba(60, 60, 67, 0.60);
+  --label-tertiary:     rgba(60, 60, 67, 0.30);
+  --separator:          rgba(60, 60, 67, 0.29);
+  --bg:                 #FFFFFF;
+  --bg-secondary:       #F2F2F7;
+  /* The inversion: page darker than cells in light mode. */
+  --bg-grouped:           #F2F2F7;
+  --bg-grouped-secondary: #FFFFFF;
+  --bg-grouped-tertiary:  #F2F2F7;
+  --fill:               rgba(120, 120, 128, 0.20);
+  --fill-tertiary:      rgba(118, 118, 128, 0.12);
+  --fill-quaternary:    rgba(116, 116, 128, 0.08);
+  --blue:    #007AFF;
+  --green:   #34C759;
+  --orange:  #FF9500;
+  --red:     #FF3B30;
+  --gray-3:  #C7C7CC;
+  --tint:    var(--blue);
+  --bar: rgba(242,242,247,0.75);
+  --scrim: rgba(0,0,0,0.55);
+  --dim: rgba(0,0,0,0.32);
+
+  --sheet-bg:    #d9d9de;
+  --sheet-text:  #3a3a3c;
+  --sheet-head:  #1c1c1e;
+
+  --font-ios: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+              'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  --text-large-title: 2.125rem;
+  --text-title-2:     1.375rem;
+  --text-headline:    1.0625rem;
+  --text-body:        1.0625rem;
+  --text-subheadline: 0.9375rem;
+  --text-footnote:    0.8125rem;
+  --text-caption-2:   0.6875rem;
+
+  --track-large-title: -0.03em;
+  --track-title:       -0.025em;
+  --track-body:        -0.022em;
+  --track-small:       -0.01em;
+  --track-caption:      0;
+
+  --ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-instant: 150ms;
+  --dur-quick:   200ms;
+
+  color-scheme: light;
+}
+
+/* Dark is not an inversion: grouped and plain CONVERGE, label translucency rises. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --label:              #FFFFFF;
+    --label-secondary:    rgba(235, 235, 245, 0.60);
+    --label-tertiary:     rgba(235, 235, 245, 0.30);
+    --separator:          rgba(84, 84, 88, 0.65);
+    --bg:                 #000000;
+    --bg-secondary:       #1C1C1E;
+    --bg-grouped:           #000000;
+    --bg-grouped-secondary: #1C1C1E;
+    --bg-grouped-tertiary:  #2C2C2E;
+    --fill:               rgba(120, 120, 128, 0.36);
+    --fill-tertiary:      rgba(118, 118, 128, 0.24);
+    --fill-quaternary:    rgba(118, 118, 128, 0.18);
+    --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+    --gray-3: #48484A;
+    --bar: rgba(28,28,30,0.78);
+    --dim: rgba(0,0,0,0.48);
+    --sheet-bg: #1b1b1d; --sheet-text: #98989d; --sheet-head: #f2f2f7;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --label: #FFFFFF;
+  --label-secondary: rgba(235,235,245,0.60);
+  --label-tertiary: rgba(235,235,245,0.30);
+  --separator: rgba(84,84,88,0.65);
+  --bg: #000000; --bg-secondary: #1C1C1E;
+  --bg-grouped: #000000; --bg-grouped-secondary: #1C1C1E; --bg-grouped-tertiary: #2C2C2E;
+  --fill: rgba(120,120,128,0.36); --fill-tertiary: rgba(118,118,128,0.24);
+  --fill-quaternary: rgba(118,118,128,0.18);
+  --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+  --gray-3: #48484A; --bar: rgba(28,28,30,0.78); --dim: rgba(0,0,0,0.48);
+  --sheet-bg: #1b1b1d; --sheet-text: #98989d; --sheet-head: #f2f2f7;
+  color-scheme: dark;
+}
+
+/* Forced-theme panels, so one sheet shows both treatments side by side. */
+.t-light {
+  --label: #000000; --label-secondary: rgba(60,60,67,0.60); --label-tertiary: rgba(60,60,67,0.30);
+  --separator: rgba(60,60,67,0.29); --bg: #FFFFFF; --bg-secondary: #F2F2F7;
+  --bg-grouped: #F2F2F7; --bg-grouped-secondary: #FFFFFF; --bg-grouped-tertiary: #F2F2F7;
+  --fill: rgba(120,120,128,0.20); --fill-tertiary: rgba(118,118,128,0.12);
+  --fill-quaternary: rgba(116,116,128,0.08);
+  --blue: #007AFF; --green: #34C759; --orange: #FF9500; --red: #FF3B30;
+  --gray-3: #C7C7CC; --bar: rgba(242,242,247,0.75); --dim: rgba(0,0,0,0.32);
+  color-scheme: light;
+}
+.t-dark {
+  --label: #FFFFFF; --label-secondary: rgba(235,235,245,0.60);
+  --label-tertiary: rgba(235,235,245,0.30); --separator: rgba(84,84,88,0.65);
+  --bg: #000000; --bg-secondary: #1C1C1E;
+  --bg-grouped: #000000; --bg-grouped-secondary: #1C1C1E; --bg-grouped-tertiary: #2C2C2E;
+  --fill: rgba(120,120,128,0.36); --fill-tertiary: rgba(118,118,128,0.24);
+  --fill-quaternary: rgba(118,118,128,0.18);
+  --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+  --gray-3: #48484A; --bar: rgba(28,28,30,0.78); --dim: rgba(0,0,0,0.48);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 44px 20px 64px;
+  background: var(--sheet-bg); font-family: var(--font-ios); color: var(--sheet-text);
+  -webkit-font-smoothing: antialiased;
+}
+.sheet-title {
+  max-width: 1360px; margin: 0 auto 6px;
+  font-size: var(--text-title-2); font-weight: 600;
+  letter-spacing: var(--track-title); color: var(--sheet-head);
+}
+.sheet-note {
+  max-width: 1360px; margin: 0 auto 36px; font-size: var(--text-subheadline);
+  line-height: 20px; letter-spacing: var(--track-small); max-inline-size: 72ch;
+}
+.grid { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 40px 36px; }
+.cell { width: 390px; }
+
+.phone {
+  width: 390px; height: 800px; background: var(--bg-grouped);
+  border: 10px solid #0d0d0f; border-radius: 57px; overflow: hidden;
+  display: flex; flex-direction: column; color: var(--label);
+  box-shadow: 0 18px 40px rgba(0,0,0,.28); position: relative;
+}
+.status {
+  height: 54px; flex: none; position: relative; z-index: 12;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 30px 0; font-size: var(--text-footnote); font-weight: 600;
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+  background: var(--bar); backdrop-filter: blur(20px) saturate(150%);
+}
+.island {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 118px; height: 33px; border-radius: 999px; background: #000;
+}
+.status-right { display: flex; align-items: center; gap: 5px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+.bars i { width: 3px; background: var(--label); border-radius: 1px; }
+.bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 6px; }
+.bars i:nth-child(3) { height: 8px; } .bars i:nth-child(4) { height: 11px; }
+.batt {
+  width: 25px; height: 12px; border: 1px solid var(--label-tertiary);
+  border-radius: 3px; padding: 1.5px;
+}
+.batt::after { content: ""; display: block; height: 100%; width: 72%; background: var(--label); border-radius: 1.5px; }
+
+.screen {
+  flex: 1; overflow-y: auto; background: var(--bg-grouped);
+  padding-bottom: 34px; scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+.navbar { position: sticky; top: 0; z-index: 10; background: var(--bar); backdrop-filter: blur(20px) saturate(150%); }
+.navbar-inline { height: 44px; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; }
+.navbar-large {
+  height: 52px; margin: 0; padding: 0 16px 4px; display: flex; align-items: flex-end;
+  font-size: var(--text-large-title); font-weight: 700; letter-spacing: var(--track-large-title);
+}
+.nav-btn {
+  background: none; border: 0; padding: 8px; font: inherit;
+  font-size: var(--text-body); color: var(--tint); letter-spacing: var(--track-body);
+}
+.nav-btn.strong { font-weight: 600; }
+
+.group { margin: 0 0 35px; }
+.group.tight { margin-bottom: 18px; }
+.group-header {
+  margin: 0 0 7px 16px; font-size: var(--text-footnote); font-weight: 400;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-card { background: var(--bg-grouped-secondary); border-radius: 10px; margin: 0 16px; overflow: hidden; }
+.group-card.sunken { background: var(--bg-grouped-tertiary); }
+.group-footer {
+  margin: 7px 16px 0; font-size: var(--text-footnote); line-height: 18px;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-footer b { font-weight: 600; color: var(--label); }
+
+.row {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 11px 16px;
+  font-size: var(--text-body); letter-spacing: var(--track-body); color: var(--label); position: relative;
+}
+.row + .row::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--separator);
+}
+.row-label { flex: 1; }
+.row-value { color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+.row-value.strong { color: var(--label); font-weight: 600; }
+.row-value.green { color: var(--green); } .row-value.red { color: var(--red); }
+.row.stack { flex-direction: column; align-items: stretch; gap: 2px; padding-top: 10px; padding-bottom: 12px; }
+.row-title { font-size: var(--text-headline); font-weight: 600; letter-spacing: var(--track-body); }
+.row-title.green { color: var(--green); } .row-title.red { color: var(--red); }
+.row-sub {
+  font-size: var(--text-body); font-weight: 400; color: var(--label-secondary);
+  letter-spacing: var(--track-body); font-variant-numeric: tabular-nums;
+}
+.measure {
+  font-size: var(--text-title-2); font-weight: 600; letter-spacing: var(--track-title);
+  font-variant-numeric: tabular-nums;
+}
+.measure.dim { color: var(--label-secondary); }
+.thumb-strip { display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.thumb {
+  flex: none; width: 76px; height: 76px; border-radius: 10px; box-sizing: border-box;
+  border: 3px solid transparent; background: var(--fill-tertiary);
+}
+.thumb.selected { border-color: var(--tint); }
+.tag {
+  font-size: var(--text-caption-2); font-weight: 600; letter-spacing: var(--track-caption);
+  padding: 3px 8px; border-radius: 999px; flex: none;
+  background: var(--fill-tertiary); color: var(--label-secondary); font-variant-numeric: tabular-nums;
+}
+.tag.tint { background: color-mix(in srgb, var(--tint) 15%, transparent); color: var(--tint); }
+.tag.good { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.tag.bad  { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.tag.warn { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+
+.segmented { display: flex; gap: 2px; padding: 2px; margin: 0 16px; border-radius: 9px; background: var(--fill-tertiary); }
+.segment {
+  flex: 1; padding: 6px 10px; border-radius: 7px; text-align: center;
+  font-size: var(--text-subheadline); font-weight: 500; color: var(--label);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+.segment[aria-selected="true"] {
+  background: var(--bg); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04);
+}
+
+.switch {
+  width: 51px; height: 31px; border-radius: 999px; flex: none; background: var(--fill); padding: 2px;
+  transition: background var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] { background: var(--green); }
+.switch-knob {
+  width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16);
+  transition: transform var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+.btn {
+  display: block; width: calc(100% - 32px); margin: 0 16px 35px; min-height: 50px;
+  border: 0; border-radius: 12px; font: inherit; font-size: var(--text-body);
+  font-weight: 600; letter-spacing: var(--track-body);
+}
+.btn-filled { background: var(--tint); color: #fff; }
+.btn-gray { background: var(--fill-tertiary); color: var(--tint); }
+.btn-plain { background: none; color: var(--tint); font-weight: 400; min-height: 44px; }
+.btn[disabled] { opacity: .35; }
+
+.photo {
+  margin: 0 16px; border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 1;
+  background: linear-gradient(152deg, #5d7f63 0%, #88a378 46%, #c9bb9a 100%);
+  display: flex; align-items: flex-end; justify-content: space-between; padding: 10px;
+}
+.photo.empty {
+  background: var(--fill-quaternary); border: 0.5px dashed var(--label-tertiary);
+  align-items: center; justify-content: center; text-align: center;
+  color: var(--label-secondary); font-size: var(--text-subheadline);
+  letter-spacing: var(--track-small); padding: 24px; line-height: 20px;
+}
+.pill {
+  background: var(--scrim); color: #fff; font-size: var(--text-caption-2); font-weight: 600;
+  letter-spacing: var(--track-caption); padding: 4px 9px; border-radius: 999px;
+  backdrop-filter: blur(8px); font-variant-numeric: tabular-nums;
+}
+
+/* The collapsed setup strip replaces the estimate card, the source picker and
+   the full photo well once an answer exists — but NOT the image itself. The
+   prepared crop stays square at 120pt, because 224x224 is the literal input
+   both models received: a letterboxed strip hides two thirds of it, and a
+   centre crop that cut the bird's head off is the likeliest explanation for a
+   wrong prediction. Tapping expands it back to the full-width square. */
+.strip { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 12px 16px; }
+.strip-thumb {
+  width: 120px; height: 120px; border-radius: 10px; flex: none; position: relative;
+  background: linear-gradient(152deg, #5d7f63 0%, #88a378 46%, #c9bb9a 100%);
+}
+.strip-thumb .pill { position: absolute; left: 6px; bottom: 6px; font-size: 10px; padding: 3px 7px; }
+.strip-main { flex: 1; min-width: 0; }
+.strip-title {
+  font-size: var(--text-subheadline); font-weight: 600; letter-spacing: var(--track-small);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.strip-sub {
+  font-size: var(--text-footnote); color: var(--label-secondary);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+.chevron {
+  width: 7px; height: 12px; flex: none;
+  border-right: 2px solid var(--label-tertiary); border-top: 2px solid var(--label-tertiary);
+  transform: rotate(45deg);
+}
+
+.activity {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: conic-gradient(from 0deg, transparent 0%, var(--label-tertiary) 85%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.field {
+  flex: 1; background: var(--bg-grouped-tertiary); border-radius: 8px; padding: 8px 10px;
+  font-size: var(--text-subheadline); color: var(--label); letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modal sheet. The presenting view scales to 0.92 behind it with its own corner
+   radius — that stacked-card relationship is what reads as an iOS modal rather
+   than a web overlay. */
+.presenting {
+  position: absolute; inset: 0; border-radius: 47px; overflow: hidden;
+  display: flex; flex-direction: column; background: var(--bg-grouped);
+  transform: scale(0.92) translateY(-10px); transform-origin: top center;
+}
+.dimmer { position: absolute; inset: 0; background: var(--dim); border-radius: 47px; }
+.modal {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 78%;
+  background: var(--bg-grouped); border-radius: 10px 10px 0 0;
+  box-shadow: 0 -1px 0 var(--separator), 0 -20px 40px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sheet-grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-tertiary); margin: 5px auto 0; }
+.modal-bar {
+  height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+}
+.modal-title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: var(--text-headline); font-weight: 600; letter-spacing: var(--track-body);
+}
+.modal-body { flex: 1; overflow-y: auto; padding-top: 10px; padding-bottom: 34px; scrollbar-width: none; }
+.modal-body::-webkit-scrollbar { display: none; }
+
+.caption {
+  margin-top: 14px; font-size: var(--text-footnote); line-height: 19px;
+  letter-spacing: var(--track-small); color: var(--sheet-text);
+}
+.caption b { color: var(--sheet-head); font-weight: 600; }
+.caption i { font-style: italic; }
+
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--fill-quaternary); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   New for spec 06.
+   --------------------------------------------------------------------------- */
+
+/* Camera chrome is dark regardless of appearance, like the system camera. The
+   status bar goes transparent over it so the viewfinder runs edge to edge. */
+.phone.camera { background: #000; }
+.phone.camera .status { background: transparent; backdrop-filter: none; color: #fff; }
+.phone.camera .bars i, .phone.camera .batt::after { background: #fff; }
+.phone.camera .batt { border-color: rgba(255,255,255,.45); }
+
+.viewfinder {
+  position: absolute; inset: 0; overflow: hidden;
+  /* Stand-in for a frame: a street at dusk. Colour only; the mock argues layout. */
+  background:
+    radial-gradient(120% 60% at 30% 75%, #6b5a4a 0%, transparent 60%),
+    linear-gradient(180deg, #2f3d52 0%, #4b5a6b 38%, #6f6a60 62%, #3b352f 100%);
+}
+.viewfinder.frozen { filter: none; }
+.viewfinder.second {
+  background:
+    radial-gradient(80% 50% at 60% 70%, #8f7a5c 0%, transparent 60%),
+    linear-gradient(180deg, #a7b6c2 0%, #c6c9c0 45%, #9c8e78 70%, #5f564b 100%);
+}
+
+/* Top controls float over the frame in translucent capsules, as the system
+   camera's do, instead of sitting in a solid bar that would shrink the frame. */
+.cam-top {
+  position: absolute; top: 62px; left: 16px; right: 16px; z-index: 5;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.capsule {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+  border-radius: 999px; background: rgba(0,0,0,.45); backdrop-filter: blur(16px) saturate(150%);
+  color: #fff; font-size: var(--text-footnote); font-weight: 600; letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums; border: 0;
+}
+.capsule .dot { width: 7px; height: 7px; border-radius: 50%; background: #30D158; }
+.capsule .dot.warn { background: #FF9F0A; }
+.capsule.icon { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 17px; }
+
+/* Shutter row: library on the left, shutter centred, nothing on the right that
+   competes with it. A 72pt ring is the system camera's own size. */
+.cam-bottom {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: 170px;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 45%);
+  display: flex; align-items: center; justify-content: space-between; padding: 26px 34px 40px;
+}
+.lib {
+  width: 44px; height: 44px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.9);
+  background: linear-gradient(152deg, #c7a77d, #6d8a6f);
+}
+.shutter {
+  width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; padding: 4px; background: none;
+}
+.shutter::after { content: ""; display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
+.cam-spacer { width: 44px; }
+.hint {
+  position: absolute; left: 0; right: 0; bottom: 176px; z-index: 5; text-align: center;
+  color: rgba(255,255,255,.85); font-size: var(--text-footnote); letter-spacing: var(--track-small);
+}
+
+/* Detection boxes. The box takes the class colour at full strength; the label
+   sits outside the box's top edge so it never covers what was detected. */
+.box {
+  position: absolute; border: 2px solid var(--c, #0A84FF); border-radius: 4px; z-index: 3;
+}
+.box > span {
+  position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; white-space: nowrap;
+  background: var(--c, #0A84FF); color: #fff; font-size: 12px; font-weight: 600;
+  letter-spacing: var(--track-caption); padding: 2px 6px; border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The result card is a detent sheet over the frozen frame: the photo stays the
+   hero, the card holds what was found and the one route into the explanation. */
+.result-card {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  background: var(--bg-grouped); color: var(--label); border-radius: 10px 10px 0 0;
+  padding-bottom: 34px; box-shadow: 0 -20px 40px rgba(0,0,0,.25);
+}
+.result-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px;
+}
+.result-title { font-size: var(--text-title-3, 1.25rem); font-weight: 600; letter-spacing: var(--track-title); }
+.where {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: var(--text-footnote); font-weight: 600; letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
+}
+.where.phone-path  { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.where.server-path { background: color-mix(in srgb, var(--blue) 15%, transparent);  color: var(--blue); }
+.where.kept-path   { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+.objects { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 16px; }
+.obj {
+  font-size: var(--text-subheadline); letter-spacing: var(--track-small); padding: 6px 10px;
+  border-radius: 8px; background: var(--bg-grouped-secondary); font-variant-numeric: tabular-nums;
+}
+.obj b { font-weight: 600; }
+.result-actions { display: flex; gap: 10px; padding: 0 16px; }
+.result-actions .btn { margin: 0; width: auto; flex: 1; }
+
+/* Explainer. The hero states the decision in one sentence a non-researcher can
+   read; everything below it is the evidence for that sentence. */
+.verdict { padding: 4px 16px 22px; }
+.verdict-kicker {
+  font-size: var(--text-footnote); font-weight: 600; letter-spacing: var(--track-small);
+  text-transform: uppercase; color: var(--label-secondary);
+}
+.verdict-title {
+  font-size: var(--text-title-2); font-weight: 700; letter-spacing: var(--track-title);
+  margin: 2px 0 6px; line-height: 28px;
+}
+.verdict-body { font-size: var(--text-body); letter-spacing: var(--track-body); line-height: 22px; color: var(--label); }
+.verdict-body .num { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The path: two stages, drawn as rows with a leading glyph. A skipped stage is
+   shown, struck through in tertiary, because what did NOT run is the point. */
+.stage-glyph {
+  width: 28px; height: 28px; border-radius: 7px; flex: none; display: flex;
+  align-items: center; justify-content: center; font-size: 15px; color: #fff;
+}
+.stage-glyph.g { background: var(--green); } .stage-glyph.b { background: var(--blue); }
+.stage-glyph.x { background: var(--gray-3); }
+.row.has-glyph + .row.has-glyph::before { left: 60px; }
+.skipped .row-label { color: var(--label-tertiary); text-decoration: line-through; }
+.src {
+  display: inline-block; margin-left: 6px; font-size: var(--text-caption-2); font-weight: 600;
+  letter-spacing: var(--track-caption); padding: 2px 6px; border-radius: 5px;
+  background: var(--fill-tertiary); color: var(--label-secondary); vertical-align: 2px;
+}
+
+/* Session summary: three big numbers, then the honest ledger. */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 16px 35px; }
+.stat { background: var(--bg-grouped-secondary); border-radius: 10px; padding: 12px; }
+.stat-num {
+  font-size: var(--text-title-2); font-weight: 700; letter-spacing: var(--track-title);
+  font-variant-numeric: tabular-nums;
+}
+.stat-num.green { color: var(--green); }
+.stat-label { font-size: var(--text-footnote); color: var(--label-secondary); letter-spacing: var(--track-small); line-height: 16px; }
+.share-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; margin: 12px 16px 6px; }
+.share-bar i { display: block; }
+.share-legend {
+  display: flex; gap: 14px; padding: 0 16px; font-size: var(--text-footnote);
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.share-legend span::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  margin-right: 5px; background: var(--k);
+}
+
+/* Sample picker grid: 4 across at 16pt margins, square, 2pt gutters as Photos. */
+.sample-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 0 16px; border-radius: 10px; overflow: hidden; }
+.sample-grid i { aspect-ratio: 1; display: block; background: linear-gradient(152deg, var(--a), var(--b)); position: relative; }
+.sample-grid i.sel::after {
+  content: "✓"; position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--blue); color: #fff; font-size: 12px; font-style: normal; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff;
+}
+</style>
+</head>
+<body>
+
+<div class="sheet-title">Detect — the app, and how it got its answer</div>
+<p class="sheet-note">
+  Spec 06 replaces every research screen with a detector: a camera, a shutter, boxes on the
+  photo, and a chip saying where it ran. The routing is still there, behind one button.
+  <b>Figures are illustrative.</b> The threshold shown (0.62) stands in for the value spec 05
+  freezes into <code>detection.json</code>; the build reads the real one.
+</p>
+
+<div class="grid">
+
+<!-- ======================= 1. VIEWFINDER ======================= -->
+<div class="cell">
+  <div class="phone camera">
+    <div class="viewfinder"></div>
+    <div class="status">
+      <span>9:41</span><div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="cam-top">
+      <!-- The session capsule is the entry to the summary. It shows the one
+           number that makes the case, so it earns its place on the camera. -->
+      <button class="capsule">14 scans · 64% on phone</button>
+      <button class="capsule icon" aria-label="Settings">⚙︎</button>
+    </div>
+    <div class="hint">Tap to detect</div>
+    <div class="cam-bottom">
+      <div class="lib" aria-label="Samples and photos"></div>
+      <button class="shutter" aria-label="Detect"></button>
+      <div class="cam-spacer"></div>
+    </div>
+  </div>
+  <p class="caption"><b>1 · Viewfinder.</b> A live camera, the shutter, and the library tile
+  that opens the 24 bundled COCO samples. No budget, estimate or server address on screen: they
+  live behind ⚙︎. The capsule top-left is the session so far, and tapping it opens card 6.</p>
+</div>
+
+<!-- ======================= 2. RESULT — ON PHONE ======================= -->
+<div class="cell">
+  <div class="phone camera">
+    <div class="viewfinder frozen"></div>
+    <div class="status">
+      <span>9:41</span><div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="cam-top">
+      <button class="capsule">✕</button>
+      <span></span>
+    </div>
+    <div class="box" style="--c:#FF9F0A; left:44px; top:262px; width:96px; height:210px"><span>person 0.88</span></div>
+    <div class="box" style="--c:#FF9F0A; left:168px; top:250px; width:84px; height:222px"><span>person 0.84</span></div>
+    <div class="box" style="--c:#30D158; left:232px; top:380px; width:118px; height:82px"><span>dog 0.71</span></div>
+    <div class="result-card">
+      <div class="sheet-grabber"></div>
+      <div class="result-head">
+        <span class="result-title">3 objects</span>
+        <span class="where phone-path">On phone · 31 ms</span>
+      </div>
+      <div class="objects">
+        <span class="obj"><b>2</b> person</span>
+        <span class="obj"><b>1</b> dog</span>
+      </div>
+      <div class="result-actions">
+        <button class="btn btn-gray">How did it get this?</button>
+        <button class="btn btn-filled">Done</button>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>2 · Result, answered on the phone.</b> The frame freezes and the boxes
+  land on it. The chip is the only routing fact on this screen, and the green means "no server
+  call". Labels sit above their boxes so they never cover what was found.</p>
+</div>
+
+<!-- ======================= 3. EXPLAINER — ON PHONE ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="presenting"><div class="viewfinder frozen"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><span></span><span class="modal-title">How it got this</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="verdict">
+          <div class="verdict-kicker">Answered on your phone</div>
+          <div class="verdict-title">The phone was sure enough.</div>
+          <div class="verdict-body">Its confidence was <span class="num">0.81</span>, above the
+          <span class="num">0.62</span> bar, so the photo never left the device.</div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What ran</p>
+          <div class="group-card">
+            <div class="row has-glyph"><span class="stage-glyph g">▣</span><span class="row-label">YOLOv8n on phone</span><span class="row-value strong">31 ms</span></div>
+            <div class="row has-glyph skipped"><span class="stage-glyph x">☁︎</span><span class="row-label">YOLOv8x on server</span><span class="row-value">skipped</span></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What it saved</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Round trip<span class="src">LIVE ESTIMATE</span></span><span class="row-value strong">74 ms</span></div>
+            <div class="row"><span class="row-label">Server GPU time<span class="src">MEASURED</span></span><span class="row-value strong">35 ms</span></div>
+            <div class="row"><span class="row-label">Server compute</span><span class="row-value strong">258.5 GFLOPs</span></div>
+            <div class="row"><span class="row-label">Photo uploaded</span><span class="row-value strong">0 KB</span></div>
+          </div>
+          <p class="group-footer">The phone spent <b>8.9 GFLOPs</b>, about 1/29 of the server's.</p>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What it cost</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">This photo, phone vs server<span class="src">SAMPLE</span></span><span class="row-value">3 of 3 found</span></div>
+            <div class="row"><span class="row-label">Typical, at this bar<span class="src">TEST SET</span></span><span class="row-value">−0.9 pts</span></div>
+          </div>
+          <p class="group-footer">Answering on the phone is slightly less accurate on average. The
+          bar was chosen on held-out validation photos and frozen before testing.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>3 · "How did it get this?", phone path.</b> One sentence, then the evidence.
+  Every figure carries its source: a <i>live estimate</i> from the network monitor, a
+  <i>measured</i> server figure, a <i>sample</i> scored against its known answer, or the
+  <i>test set</i> result from spec 05. On a camera photo the sample row reads "No known answer".</p>
+</div>
+
+<!-- ======================= 4. EXPLAINER — ESCALATED ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="presenting"><div class="viewfinder frozen second"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><span></span><span class="modal-title">How it got this</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="verdict">
+          <div class="verdict-kicker" style="color:var(--blue)">Sent to the server</div>
+          <div class="verdict-title">The phone wasn't sure, and there was time.</div>
+          <div class="verdict-body">Its confidence was <span class="num">0.41</span>, under the
+          <span class="num">0.62</span> bar. The network estimate, <span class="num">74 ms</span>,
+          fit your <span class="num">200 ms</span> budget.</div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What ran</p>
+          <div class="group-card">
+            <div class="row has-glyph"><span class="stage-glyph g">▣</span><span class="row-label">YOLOv8n on phone</span><span class="row-value">31 ms</span></div>
+            <div class="row has-glyph"><span class="stage-glyph b">☁︎</span><span class="row-label">YOLOv8x on server</span><span class="row-value strong">118 ms</span></div>
+            <div class="row"><span class="row-label">Total</span><span class="row-value strong">149 ms</span></div>
+          </div>
+          <p class="group-footer">Server time includes the round trip. Of it, <b>35 ms</b> was GPU compute.</p>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What it cost</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Phone ran first, then discarded</span><span class="row-value strong">+31 ms</span></div>
+            <div class="row"><span class="row-label">Server compute</span><span class="row-value">258.5 GFLOPs</span></div>
+            <div class="row"><span class="row-label">Photo uploaded</span><span class="row-value">38 KB</span></div>
+          </div>
+          <p class="group-footer">Sending straight to the server would have been 31 ms faster. That
+          is the price of asking the phone first, and it is paid only on photos like this one.</p>
+        </div>
+
+        <div class="group">
+          <p class="group-header">What it bought</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Phone found<span class="src">SAMPLE</span></span><span class="row-value">2 of 5</span></div>
+            <div class="row"><span class="row-label">Server found<span class="src">SAMPLE</span></span><span class="row-value strong">5 of 5</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>4 · Escalated.</b> The cost section comes before the benefit and names the
+  cascade's real price: the phone's time, spent and thrown away. The third case, unsure but over
+  budget, uses the same layout with an orange kicker, <i>"Kept the phone's answer"</i>, and the
+  server stage struck through with <i>"148 ms estimate &gt; 100 ms budget"</i>.</p>
+</div>
+
+<!-- ======================= 5. RESULT — KEPT LOCAL (over budget) ======================= -->
+<div class="cell">
+  <div class="phone camera">
+    <div class="viewfinder frozen second"></div>
+    <div class="status">
+      <span>9:41</span><div class="island"></div>
+      <div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div>
+    </div>
+    <div class="cam-top"><button class="capsule">✕</button><span></span></div>
+    <div class="box" style="--c:#0A84FF; left:70px; top:300px; width:150px; height:110px"><span>car 0.52</span></div>
+    <div class="box" style="--c:#FF9F0A; left:250px; top:280px; width:60px; height:150px"><span>person 0.31</span></div>
+    <div class="result-card">
+      <div class="sheet-grabber"></div>
+      <div class="result-head">
+        <span class="result-title">2 objects</span>
+        <span class="where kept-path">On phone · server too slow</span>
+      </div>
+      <div class="objects">
+        <span class="obj"><b>1</b> car</span>
+        <span class="obj"><b>1</b> person</span>
+      </div>
+      <div class="result-actions">
+        <button class="btn btn-gray">How did it get this?</button>
+        <button class="btn btn-filled">Done</button>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>5 · Unsure, but the server wouldn't fit.</b> Orange, not red: the app still
+  answered, it just couldn't afford a second opinion. The other two chip states are green
+  <i>On phone</i> and blue <i>Server</i>; there is no fourth.</p>
+</div>
+
+<!-- ======================= 6. SESSION SUMMARY ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="presenting"><div class="viewfinder"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><button class="nav-btn">Reset</button><span class="modal-title">This session</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="stats">
+          <div class="stat"><div class="stat-num">14</div><div class="stat-label">scans</div></div>
+          <div class="stat"><div class="stat-num green">9</div><div class="stat-label">server calls avoided</div></div>
+          <div class="stat"><div class="stat-num">315 ms</div><div class="stat-label">server GPU saved</div></div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">Where scans ran</p>
+          <div class="share-bar">
+            <i style="flex:9; background:var(--green)"></i>
+            <i style="flex:4; background:var(--blue)"></i>
+            <i style="flex:1; background:var(--orange)"></i>
+          </div>
+          <div class="share-legend">
+            <span style="--k:var(--green)">Phone 9</span>
+            <span style="--k:var(--blue)">Server 4</span>
+            <span style="--k:var(--orange)">Kept, too slow 1</span>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">Saved</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Round trips skipped</span><span class="row-value strong">≈ 666 ms</span></div>
+            <div class="row"><span class="row-label">Server compute avoided</span><span class="row-value strong">2.3 TFLOPs</span></div>
+            <div class="row"><span class="row-label">Photos not uploaded</span><span class="row-value strong">9</span></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <p class="group-header">Cost</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Phone time spent then discarded</span><span class="row-value strong">+124 ms</span></div>
+            <div class="row"><span class="row-label">Objects missed vs server<span class="src">SAMPLES</span></span><span class="row-value">1 of 23</span></div>
+          </div>
+          <p class="group-footer">Accuracy is only counted on bundled samples, which have known
+          answers. 6 of this session's 14 scans were samples.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>6 · Session summary.</b> The cascade's whole case in one sheet: server work
+  avoided, set against the phone time thrown away and the objects missed. "Round trips skipped"
+  uses each scan's own live estimate, so it is marked ≈.</p>
+</div>
+
+<!-- ======================= 7. SAMPLES ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="presenting"><div class="viewfinder"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><button class="nav-btn">Cancel</button><span class="modal-title">Choose a photo</span><span style="width:60px"></span></div>
+      <div class="modal-body">
+        <div class="group tight">
+          <div class="segmented">
+            <div class="segment" aria-selected="true">Samples</div>
+            <div class="segment" aria-selected="false">Library</div>
+          </div>
+        </div>
+        <div class="group">
+          <div class="sample-grid">
+            <i style="--a:#8aa1b5;--b:#5b4c3f"></i><i style="--a:#c9b48f;--b:#6c7b5e"></i><i class="sel" style="--a:#46566b;--b:#a58b6d"></i><i style="--a:#b4a39a;--b:#3e3a35"></i>
+            <i style="--a:#6f8a74;--b:#d6c9a8"></i><i style="--a:#9fb0bf;--b:#4f5b47"></i><i style="--a:#c38f6c;--b:#4a4138"></i><i style="--a:#7d8f9e;--b:#c4b8a0"></i>
+            <i style="--a:#556b56;--b:#a9a08c"></i><i style="--a:#d0c3ad;--b:#6e5e4e"></i><i style="--a:#8b7b6b;--b:#2f3a46"></i><i style="--a:#a7b6c2;--b:#5f564b"></i>
+            <i style="--a:#6b5a4a;--b:#b8c3cc"></i><i style="--a:#9c8e78;--b:#3b352f"></i><i style="--a:#5d7f63;--b:#c9bb9a"></i><i style="--a:#bfa98a;--b:#4b5a6b"></i>
+          </div>
+          <p class="group-footer">24 COCO photos with known answers, so the app can score both
+          models on them. Picked by the phone's confidence alone — half above the bar, half
+          below — never by which model got them right.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>7 · Samples.</b> The library tile opens this. Samples come first because
+  they are the only scans the summary can score; Library is any photo, unscored.</p>
+</div>
+
+<!-- ======================= 8. SETTINGS ======================= -->
+<div class="cell">
+  <div class="phone">
+    <div class="presenting"><div class="viewfinder"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><span></span><span class="modal-title">Settings</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="group">
+          <p class="group-header">Latency budget</p>
+          <div class="segmented">
+            <div class="segment" aria-selected="false">100 ms</div>
+            <div class="segment" aria-selected="true">200 ms</div>
+            <div class="segment" aria-selected="false">400 ms</div>
+            <div class="segment" aria-selected="false">None</div>
+          </div>
+          <p class="group-footer">An unsure photo is sent to the server only if the round trip
+          is expected to fit.</p>
+        </div>
+        <div class="group">
+          <p class="group-header">Network</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Round trip estimate</span><span class="row-value strong">74 ms</span></div>
+            <div class="row"><span class="row-label">Updated</span><span class="row-value">4 s ago</span></div>
+            <div class="row"><span class="row-label">Server</span><span class="row-value">100.88.12.4:8000</span><i class="chevron"></i></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">Evaluation</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Also run the other path</span><div class="switch" aria-checked="false"><div class="switch-knob"></div></div></div>
+          </div>
+          <p class="group-footer">After answering, time the path that wasn't chosen and record
+          both. For the report; leave off for demos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>8 · Settings.</b> Everything the research screens kept in view, now one
+  sheet deep. The probe interval and timeout from spec 04 sit behind the Server row.</p>
+</div>
+
+<!-- ======================= 9/10. EXPLAINER FORCED LIGHT / DARK ======================= -->
+<div class="cell t-light">
+  <div class="phone">
+    <div class="modal" style="height:100%; border-radius:0">
+      <div class="modal-bar"><span></span><span class="modal-title">How it got this</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="verdict">
+          <div class="verdict-kicker" style="color:var(--orange)">Kept the phone's answer</div>
+          <div class="verdict-title">The phone wasn't sure, but the server was too far.</div>
+          <div class="verdict-body">Confidence <span class="num">0.41</span>, under the
+          <span class="num">0.62</span> bar. The round trip estimate, <span class="num">148 ms</span>,
+          was over your <span class="num">100 ms</span> budget.</div>
+        </div>
+        <div class="group">
+          <p class="group-header">What ran</p>
+          <div class="group-card">
+            <div class="row has-glyph"><span class="stage-glyph g">▣</span><span class="row-label">YOLOv8n on phone</span><span class="row-value strong">31 ms</span></div>
+            <div class="row has-glyph skipped"><span class="stage-glyph x">☁︎</span><span class="row-label">YOLOv8x on server</span><span class="row-value">148 &gt; 100 ms</span></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">What it cost</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">This photo<span class="src">CAMERA</span></span><span class="row-value">No known answer</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>9 · Forced light,</b> kept-local case, camera photo.</p>
+</div>
+
+<div class="cell t-dark">
+  <div class="phone">
+    <div class="modal" style="height:100%; border-radius:0">
+      <div class="modal-bar"><span></span><span class="modal-title">How it got this</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="verdict">
+          <div class="verdict-kicker" style="color:var(--orange)">Kept the phone's answer</div>
+          <div class="verdict-title">The phone wasn't sure, but the server was too far.</div>
+          <div class="verdict-body">Confidence <span class="num">0.41</span>, under the
+          <span class="num">0.62</span> bar. The round trip estimate, <span class="num">148 ms</span>,
+          was over your <span class="num">100 ms</span> budget.</div>
+        </div>
+        <div class="group">
+          <p class="group-header">What ran</p>
+          <div class="group-card">
+            <div class="row has-glyph"><span class="stage-glyph g">▣</span><span class="row-label">YOLOv8n on phone</span><span class="row-value strong">31 ms</span></div>
+            <div class="row has-glyph skipped"><span class="stage-glyph x">☁︎</span><span class="row-label">YOLOv8x on server</span><span class="row-value">148 &gt; 100 ms</span></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">What it cost</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">This photo<span class="src">CAMERA</span></span><span class="row-value">No known answer</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>10 · Forced dark,</b> same state.</p>
+</div>
+
+</div>
+</body>
+</html>

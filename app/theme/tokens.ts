@@ -1,33 +1,107 @@
 import type { FontVariant } from 'react-native';
 
-// Light-mode values from ui-mocks/final-demo-router.html (:root). The app is pinned to light
-// (app.json userInterfaceStyle), so there is deliberately no dark set here.
+// iOS system colors, resolved to literals (apple-ui-mocks ios-tokens.css). The app follows the
+// device appearance; the camera chrome is the one exception and keeps its own fixed palette.
 
-export const colors = {
+export interface Palette {
+  label: string;
+  labelSecondary: string;
+  labelTertiary: string;
+  separator: string;
+  background: string;
+  // The grouped-list inversion: in light the page is darker than its cells; in dark they converge.
+  groupedBackground: string;
+  groupedSecondary: string;
+  groupedTertiary: string;
+  fill: string;
+  fillTertiary: string;
+  fillQuaternary: string;
+  // The raised pill of a segmented control.
+  segmentSelected: string;
+  blue: string;
+  green: string;
+  orange: string;
+  red: string;
+  gray3: string;
+  white: string;
+  shadow: string;
+  // Dims the presenting view behind a sheet.
+  dim: string;
+  tagTint: string;
+  tagGood: string;
+  tagBad: string;
+  tagWarn: string;
+}
+
+export const lightPalette: Palette = {
   label: '#000000',
   labelSecondary: 'rgba(60, 60, 67, 0.60)',
   labelTertiary: 'rgba(60, 60, 67, 0.30)',
   separator: 'rgba(60, 60, 67, 0.29)',
   background: '#FFFFFF',
-  // The grouped-list inversion: the page is darker than its cells.
   groupedBackground: '#F2F2F7',
   groupedSecondary: '#FFFFFF',
   groupedTertiary: '#F2F2F7',
   fill: 'rgba(120, 120, 128, 0.20)',
   fillTertiary: 'rgba(118, 118, 128, 0.12)',
   fillQuaternary: 'rgba(116, 116, 128, 0.08)',
+  segmentSelected: '#FFFFFF',
   blue: '#007AFF',
   green: '#34C759',
   orange: '#FF9500',
   red: '#FF3B30',
+  gray3: '#C7C7CC',
   white: '#FFFFFF',
   shadow: '#000000',
-  // Darkens photo pills so their text reads over any image.
-  scrim: 'rgba(0, 0, 0, 0.55)',
+  dim: 'rgba(0, 0, 0, 0.32)',
   tagTint: 'rgba(0, 122, 255, 0.15)',
   tagGood: 'rgba(52, 199, 89, 0.16)',
   tagBad: 'rgba(255, 59, 48, 0.16)',
   tagWarn: 'rgba(255, 149, 0, 0.18)',
+};
+
+export const darkPalette: Palette = {
+  label: '#FFFFFF',
+  labelSecondary: 'rgba(235, 235, 245, 0.60)',
+  labelTertiary: 'rgba(235, 235, 245, 0.30)',
+  separator: 'rgba(84, 84, 88, 0.65)',
+  background: '#000000',
+  groupedBackground: '#000000',
+  groupedSecondary: '#1C1C1E',
+  groupedTertiary: '#2C2C2E',
+  fill: 'rgba(120, 120, 128, 0.36)',
+  fillTertiary: 'rgba(118, 118, 128, 0.24)',
+  fillQuaternary: 'rgba(118, 118, 128, 0.18)',
+  segmentSelected: '#636366',
+  blue: '#0A84FF',
+  green: '#30D158',
+  orange: '#FF9F0A',
+  red: '#FF453A',
+  gray3: '#48484A',
+  white: '#FFFFFF',
+  shadow: '#000000',
+  dim: 'rgba(0, 0, 0, 0.48)',
+  tagTint: 'rgba(10, 132, 255, 0.15)',
+  tagGood: 'rgba(48, 209, 88, 0.16)',
+  tagBad: 'rgba(255, 69, 58, 0.16)',
+  tagWarn: 'rgba(255, 159, 10, 0.18)',
+};
+
+// Camera chrome is dark whatever the appearance, as the system camera is.
+export const cameraPalette = {
+  black: '#000000',
+  white: '#FFFFFF',
+  // Translucent capsules and pills over the frame.
+  capsule: 'rgba(0, 0, 0, 0.45)',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  hint: 'rgba(255, 255, 255, 0.85)',
+  outline: 'rgba(255, 255, 255, 0.9)',
+  blue: '#0A84FF',
+  green: '#30D158',
+  orange: '#FF9F0A',
+  red: '#FF453A',
+  // One colour per class, cycled by class index, so neighbouring boxes read apart.
+  boxes: ['#0A84FF', '#30D158', '#FF9F0A', '#FF453A', '#BF5AF2', '#64D2FF', '#FFD60A', '#FF375F'],
 } as const;
 
 // Web tracking is in em; React Native wants points, so each size is multiplied out.

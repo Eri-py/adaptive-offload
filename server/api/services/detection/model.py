@@ -5,10 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+import torch
 from torch import nn
 from ultralytics import YOLO  # type: ignore[attr-defined]
-
-from api.services.classification.model import require_cuda
 
 MODEL_NAME = "yolov8x"
 
@@ -24,6 +23,16 @@ class DetectionConfig:
     pad_value: int
     class_names: list[str]
     gflops: float  # of the server model
+
+
+def require_cuda() -> torch.device:
+    """The CUDA device; no CPU fallback because the reported compute time is a GPU figure."""
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            "No CUDA GPU available. The server reports GPU compute time, so it refuses "
+            "to start on CPU; run it on a machine with a CUDA GPU."
+        )
+    return torch.device("cuda")
 
 
 def load_detection_model(weights_path: Path) -> nn.Module:

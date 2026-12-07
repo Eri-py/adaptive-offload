@@ -5,8 +5,7 @@ import torch
 from PIL import Image
 from torch import nn
 
-from api.services.classification.preprocess import ImageDecodeError
-from api.services.detection.detect import detect
+from api.services.detection.detect import ImageDecodeError, detect
 from api.services.detection.model import DetectionConfig
 
 _CPU = torch.device("cpu")

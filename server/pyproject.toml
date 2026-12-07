@@ -12,7 +12,6 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "torch",
-    "torchvision",
     "ultralytics",
     "pillow",
     "python-dotenv",
@@ -51,7 +50,7 @@ exclude = ["build/"]
 mypy_path = "../database"
 
 [[tool.mypy.overrides]]
-module = ["torchvision.*", "ultralytics.*"]
+module = ["ultralytics.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

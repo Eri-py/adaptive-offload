@@ -12,8 +12,11 @@ from torch import nn
 from ultralytics.data.augment import LetterBox
 from ultralytics.utils import nms, ops
 
-from api.services.classification.preprocess import ImageDecodeError
 from api.services.detection.model import MODEL_NAME, DetectionConfig
+
+
+class ImageDecodeError(ValueError):
+    """The request body is not a decodable image."""
 
 
 @dataclass(frozen=True)

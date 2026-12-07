@@ -81,6 +81,19 @@ within tolerance.
   four commands below.)
 - Latency is not part of this report; only accuracy and server-call share.
 
+## App figures and samples
+
+- **Where the app's test figure comes from.** `evaluate` writes the test
+  block (`accuracy_given_up`, its 95% CI, `calls_avoided_share`, `n_images`)
+  into `cascade.test` in `app/assets/models/detection.json`, and the app
+  shows that stored figure. It is not recomputed on the phone. The threshold
+  in that file is unchanged by `evaluate`.
+- **Bundled samples.** `samples` picks 24 test photos, 12 scoring at or above
+  the threshold and 12 below, using only image ids and the phone's
+  `image_score`. A photo is eligible only if its long side is 640 px and it
+  has no EXIF rotation, so the phone's 640 letterbox only pads and never
+  rescales or rotates. 2,014 of the 2,476 test images qualify.
+
 ## Regenerating this section
 
 Requires migration `0007` applied (the user runs migrations). From

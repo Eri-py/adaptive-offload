@@ -1,5 +1,9 @@
 # Birds findings — why CUB-200 replaced Oxford 102 Flowers
 
+> The bird code (`training/birds/`, the server's `/classify` and `/scans`, and the
+> bird app) was removed when the detection app replaced it. Paths below point at
+> that code as it was; it is still in git history.
+
 The small/large classification pair (MobileNetV3-Large / ConvNeXt-Base) was
 first built on Oxford 102 Flowers. A pilot compared it against CUB-200-2011
 birds to see which dataset leaves more for an adaptive router to gain. That is
@@ -207,7 +211,7 @@ python -m birds.router.budget_experiment --server-compute-ms 6.731      # this s
 
 The experiment reads the stored predictions and runs no inference. It prints the
 tables and verdicts below, records one MLflow run, and writes the figure to
-`training/birds/router/latency_budget_boundary.png`. Defaults used: budgets
+`findings/birds-latency-budget-boundary.png`. Defaults used: budgets
 50, 100, 200 and 400 ms; payload 11.39 KB; local cost swept 1 to 150 ms and
 offload cost 5 to 1000 ms in the figure. Every number below came from this run's
 output.
@@ -272,7 +276,7 @@ be recorded too, not just its speed (see the first caveat below).
 
 ### Boundary figure
 
-![Boundary figure: where the cascade can act, local cost by offload cost, per budget](../training/birds/router/latency_budget_boundary.png)
+![Boundary figure: where the cascade can act, local cost by offload cost, per budget](birds-latency-budget-boundary.png)
 
 One panel per budget (50, 100, 200, 400 ms) over the local-cost by
 offload-cost plane. The fill compares the cascade with the *best deployable

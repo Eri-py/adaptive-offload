@@ -4,6 +4,13 @@
     "objective": "fewest escalations with validation accuracy within tolerance of always-server",
     "rule": "answer locally when image_score >= threshold",
     "split_seed": 42,
+    "test": {
+      "accuracy_given_up": 0.008936905402979717,
+      "calls_avoided_share": 0.11550888529886914,
+      "ci_high": 0.011900378554760623,
+      "ci_low": 0.006313570595173988,
+      "n_images": 2476
+    },
     "threshold": 0.8646348714828491,
     "tolerance": 0.01,
     "validation_auc": 0.6585067552611165
