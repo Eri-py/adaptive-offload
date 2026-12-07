@@ -37,10 +37,10 @@
 - Notes: 76 server tests pass.
 
 ## Task 7 — Server integration test
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:20:46
+- Completed: 2026-12-06 20:21:32
+- Notes: 79 server tests pass.
 
 ## Task 8 — App test runner, config and cascade rule
 - Status: not started

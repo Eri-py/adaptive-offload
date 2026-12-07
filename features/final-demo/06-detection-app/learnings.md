@@ -25,3 +25,6 @@
 ## Task 6 — POST /detection-scans
 - Straight mirror of `/scans`; test_wiring.py does not enumerate routes, so no change there. The shared `app` fixture stubs `get_detection_scan_recorder` to return "stub-detection-scan-id".
 - Heredoc `python -` edits fail silently-ish if the venv is not active in the same command (`python: command not found`); activate `.venv` in the same Bash call.
+
+## Task 7 — Server integration test
+- Mirrors `test_integration_scans.py`: override `get_detection_scan_recorder` with `partial(record_detection_scan, engine=engine)`, then compare every payload field to the stored row. A shared `_SERVER_FIELDS` dict keeps the escalated and other-path payloads' `server_*` values identical.
