@@ -31,10 +31,10 @@
 - Notes: 70 tests in tests/analysis pass (13 new); ruff clean; mypy 9 pre-existing. run(engine, windows_path, out_dir, resamples).
 
 ## Task 6 — Integration test for the live command
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:23:31
+- Completed: 2026-12-06 23:24:38
+- Notes: 74 tests in tests/analysis pass (4 new); no production changes.
 
 ## Task 7 — Docs
 - Status: not started
