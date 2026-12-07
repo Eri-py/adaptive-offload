@@ -4,7 +4,8 @@ The phone runs YOLOv8n and the server runs YOLOv8x. The cascade answers on the
 phone when the phone's `image_score` (mean detection confidence, as in attempt
 1) is at or above a threshold, and escalates to the server otherwise. Every
 figure below is copied from the output of the four commands under
-**Regenerating this section**.
+**Regenerating this section**, except the GFLOPs figures and the export parity
+figures, which come from the export step (`python -m coco.cascade.export`).
 
 ## Setup
 
@@ -19,7 +20,8 @@ figure below is copied from the output of the four commands under
 - Preprocessing: both paths use a square 640 letterbox. Attempt 1 used
   ultralytics' rectangular predict letterbox, so per-image figures here are not
   byte-comparable with attempt 1.
-- Cost: YOLOv8n 8.855 GFLOPs, YOLOv8x 258.537 GFLOPs.
+- Cost: YOLOv8n 8.855 GFLOPs, YOLOv8x 258.537 GFLOPs (from `detection.json`,
+  written by `python -m coco.cascade.export`).
 
 ## Validation (threshold chosen here)
 
@@ -75,7 +77,7 @@ within tolerance.
   decoding drift (see `findings/birds.md`) is therefore not yet included.
 - **Export parity.** The TFLite export was checked against the PyTorch model on
   50 images: 400 detections at confidence >= 0.3, 0 unmatched at IoU >= 0.9,
-  worst `image_score` drift 0.00000. (Reported by the export step, not by the
+  worst `image_score` drift 2.85e-06. (Reported by the export step, not by the
   four commands below.)
 - Latency is not part of this report; only accuracy and server-call share.
 
