@@ -2,7 +2,8 @@
 
 > The bird code (`training/birds/`, the server's `/classify` and `/scans`, and the
 > bird app) was removed when the detection app replaced it. Paths below point at
-> that code as it was; it is still in git history.
+> that code as it was; it is still in git history. The figure code was restored
+> and lives in `training/analysis/birds/`.
 
 The small/large classification pair (MobileNetV3-Large / ConvNeXt-Base) was
 first built on Oxford 102 Flowers. A pilot compared it against CUB-200-2011
@@ -200,18 +201,20 @@ different in kind:
 
 ### Regenerating this section
 
-Requires migration `0004` applied and the MLflow backend reachable. From
-`training/`:
+Requires migration `0004` applied and the predictions already stored in
+`bird_predictions`. The commands that recorded them
+(`birds.evaluation.predictions` and `birds.evaluation.evaluate`) belonged to the
+removed bird code. From `training/`:
 
 ```
-python -m birds.evaluation.predictions                                  # record per-photo predictions
-python -m birds.evaluation.evaluate                                     # measured per-photo latency
-python -m birds.router.budget_experiment --server-compute-ms 6.731      # this section
+python -m analysis.birds.budget_experiment --server-compute-ms 6.731
 ```
 
 The experiment reads the stored predictions and runs no inference. It prints the
-tables and verdicts below, records one MLflow run, and writes the figure to
-`findings/birds-latency-budget-boundary.png`. Defaults used: budgets
+tables and verdicts below and writes two figures:
+`findings/birds-latency-budget-boundary.png` and
+`findings/birds-36-cell-grid.png`. (The original run also recorded an MLflow
+run; the restored command does not.) Defaults used: budgets
 50, 100, 200 and 400 ms; payload 11.39 KB; local cost swept 1 to 150 ms and
 offload cost 5 to 1000 ms in the figure. Every number below came from this run's
 output.
@@ -675,6 +678,9 @@ entirely above zero. Across the 72 verdicts (36 cells, two confidence measures)
 | Everything | 22 | [-0.0007, +0.0010] | not useful (straddles zero) |
 | Local only | 12 | [+0.0000, +0.0000] | not useful (cascade is always-local, as is budget-only) |
 | Offload but no escalation | 2 | [-0.0998, -0.0803] | not useful (cascade is worse) |
+
+[`birds-36-cell-grid.png`](birds-36-cell-grid.png) shows this verdict and the
+band for each of the 36 cells. The command above produces it.
 
 The interval is identical across all cells of a band here, which follows from
 the band argument given that every reported cell has L ≤ B; in the

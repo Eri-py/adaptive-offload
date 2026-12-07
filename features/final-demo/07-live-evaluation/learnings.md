@@ -39,3 +39,6 @@
 
 - `tests/analysis/live/test_evaluate.py` inserts 11 scans (9 in the two windows, 2 outside; one at exactly the lte end to pin the exclusive end) and asserts path-split rows, the accuracy row (6 samples, 9/17/14 of 21, 14.3%), the prediction row (n=3, 2 reached the server unpredicted), PNG sizes, and byte-identical re-run markdown. Its `_section` helper slices the markdown by `## heading` so assertions stay table-local.
 - No production bugs found. Gate: ruff clean, mypy 9 pre-existing errors, 74 tests in `tests/analysis` pass.
+
+## Task 7 — docs
+- `findings/birds.md` repeats code blocks (`python -m birds.evaluation.predictions` appears twice). The first edit sliced between non-unique anchors and deleted ~180 lines; it was reverted to HEAD with the user's OK and the edits redone, each matched on a string that occurs exactly once (count asserted).

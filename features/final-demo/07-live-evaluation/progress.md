@@ -37,10 +37,10 @@
 - Notes: 74 tests in tests/analysis pass (4 new); no production changes.
 
 ## Task 7 — Docs
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:24:38
+- Completed: 2026-12-06 23:27:48
+- Notes: First attempt damaged findings/birds.md (non-unique anchor); reverted with the user's OK and redone with unique, count-checked replacements. coding-guidelines lists training/analysis/.
 
 ## Task 8 — Regression test run
 - Status: not started

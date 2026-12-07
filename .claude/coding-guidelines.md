@@ -42,6 +42,8 @@ security hardening, or exhaustive production robustness.
   - Attempt 2 (bird species identification, CUB-200-2011) has been removed
     from the tree; its results stay in `findings/birds.md` and its code in git
     history.
+  - `training/analysis/` — report analysis: birds figures restored from the
+    removed attempt, and the live phone-session evaluation.
   - `training/shared/` — code reused across attempts (routing primitives,
     MLflow tracking).
 - `findings/` — research findings, one file per line of investigation
