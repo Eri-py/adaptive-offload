@@ -38,7 +38,7 @@ async function pick(
       return { kind: 'denied', source, canAskAgain: permission.canAskAgain };
     }
 
-    // One image, no editing: the preparation step does its own centre crop.
+    // One image, no editing: preparePhoto resizes it to a 640 long side.
     const result = await launch({ mediaTypes: ['images'], allowsMultipleSelection: false });
     if (result.canceled) {
       return { kind: 'cancelled' };

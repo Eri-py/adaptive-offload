@@ -121,6 +121,17 @@ describe('explain', () => {
     expect(e.stages[1]).toMatchObject({ value: '148 > 69 ms', skipped: true });
   });
 
+  it('says the phone used all of the budget when none was left', () => {
+    const e = explain(
+      outcome({
+        ...kept,
+        cascade: { action: 'keep', reason: 'over_budget', remainingBudgetMs: 0 },
+      }),
+      null,
+    );
+    expect(text(e.sentence)).toContain('could not fit: the phone used all of your 100 ms budget.');
+  });
+
   it('names the missing estimate and the failed call', () => {
     const noEstimate = explain(
       outcome({

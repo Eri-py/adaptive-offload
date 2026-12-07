@@ -4,6 +4,7 @@ import { StyleSheet, Switch, TextInput } from 'react-native';
 import type { UseServerHealth } from '../hooks/useServerHealth';
 import type { UseServerSettings } from '../hooks/useServerSettings';
 import type { Budget } from '../services/budgetSetting';
+import { formatMs } from '../services/explain';
 import type { NetworkEstimate } from '../services/networkEstimate';
 import { BUDGET_PRESETS } from '../services/routerConfig';
 import { metrics, tabularNums, type } from '../theme/tokens';
@@ -31,10 +32,6 @@ export interface SettingsSheetProps {
   recordOtherPath: boolean;
   onRecordOtherPathChange: (value: boolean) => void;
   onClose: () => void;
-}
-
-function formatMs(ms: number): string {
-  return `${Math.round(ms).toLocaleString('en-US')} ms`;
 }
 
 function describeBasis(offloadSamples: number, probeSamples: number): string {

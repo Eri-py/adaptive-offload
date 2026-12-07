@@ -54,7 +54,7 @@ The diff matches the plan's Files Changed table and the 14 tasks. Additions beyo
 - **File:** `app/hooks/useDetectionScan.ts:143`
 - **Issue:** With "Also run the other path" on, the answer shows while the other-path call is still in flight, and Done/✕ stay enabled (`ResultPanel.tsx:84-90`, `DetectScreen.tsx:183-190`). Pressing either calls `reset()`, which bumps `scanId`. The `if (scanId.current !== id) return;` after `runCascadeScan` then skips `onOutcome` and `postDetectionScan`. The scan the user saw is missing from the session summary, and no record reaches the server, silently. The longest calls are timeouts and failures (up to `REQUEST_TIMEOUT_MS` = 5 s), so this drops exactly the rows the other-path evaluation needs. The old `useScan` always posted its record.
 - **Fix:** Keep the stale-scan guard only on UI state; `patch` already ignores stale ids. Always call `onOutcome(result.outcome)` and `postDetectionScan(...)` once `result.ok`, whether or not the scan is still current. Optionally disable Done until `outcome` exists, as "How did it get this?" already is.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S2: record every completed scan, with a hook test"
 
 ## Suggestions
 
@@ -63,14 +63,14 @@ The diff matches the plan's Files Changed table and the 14 tasks. Additions beyo
 - **File:** `app/services/localDetector.ts:8-9`
 - **Issue:** `HEAD_ROWS = 84` and `HEAD_ANCHORS = 8400` repeat values that follow from `detection.json` (`4 + class_names.length`, and the stride grid at `input_size`). The spec asks for values from `detection.json` "not repeated in app code".
 - **Fix:** Use `BOX_VALUES + classNames.length` for the row count and check `raw.length % rows === 0`. Alternatively, compute the anchors from `inputSize` with strides 8, 16 and 32.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1: derive the head shape from detection.json"
 
 #### S2 — Add a hook-level test that a completed scan is always posted and added to the session
 
 - **File:** `app/hooks/useDetectionScan.ts:102-165`
 - **Issue:** The post-after-answer and stale-scan behaviour (B1) has no test. `runCascadeScan` is well covered, but the hook that decides whether a record is sent is not, and a record that silently isn't sent corrupts the evaluation.
 - **Fix:** Move the "after the outcome" step (session add, then post) into a small pure async function with injected `post`/`onOutcome`. Test that both run once even when the scan has been superseded.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S2: record every completed scan, with a hook test"
 
 ## Nitpicks
 
@@ -79,56 +79,56 @@ The diff matches the plan's Files Changed table and the 14 tasks. Additions beyo
 - **File:** `app/services/pickPhoto.ts:41`
 - **Issue:** "the preparation step does its own centre crop" is wrong now. `preparePhoto` resizes to a 640 long side and never crops.
 - **Fix:** Reword it, e.g. "One image, no editing: preparePhoto resizes it to a 640 long side."
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N2 — Leftover `torchvision.*` mypy override in the server config
 
 - **File:** `server/pyproject.toml:53`
 - **Issue:** `torchvision` was removed from the server's dependencies, but `module = ["torchvision.*", "ultralytics.*"]` still lists it.
 - **Fix:** Drop `"torchvision.*"` from that override.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N3 — `formatMs` is duplicated in three files
 
 - **File:** `app/services/explain.ts:51`, `app/components/SessionSummarySheet.tsx:20`, `app/components/SettingsSheet.tsx:36`
 - **Issue:** The same formatter is written three times, so the copy can drift.
 - **Fix:** Export it from `explain.ts` (or a small `format.ts`) and import it in the two sheets.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N4 — `PhotoSource` is declared twice
 
 - **File:** `app/services/detectionScanRecord.ts:5` and `app/services/pickPhoto.ts:4`
 - **Issue:** The two unions are identical but independent. If one changes, the record and the picker disagree with no type error.
 - **Fix:** Keep one definition (in `pickPhoto.ts`) and import it in `detectionScanRecord.ts`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N5 — The summary's "server GPU saved" shows "—" instead of "Not yet measured"
 
 - **File:** `app/components/SessionSummarySheet.tsx:66`
 - **Issue:** The explainer says "Not yet measured" for the same null median, but the summary shows a bare dash.
 - **Fix:** Show "Not yet measured" (or "—" with a footnote) so the two sheets match.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N6 — Measured costs carry no source tag
 
 - **File:** `app/services/explain.ts:334,350`
 - **Issue:** "Phone ran first, then discarded" and "Waited on the failed call" are measured figures with `source: null`. The mockup leaves them untagged too, but the spec says every figure names its source.
 - **Fix:** Pass `'measured'` as the source for those two rows.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N7 — Awkward over-budget sentence when nothing is left
 
 - **File:** `app/services/explain.ts:200`
 - **Issue:** When the phone has used the whole budget, the sentence reads "could not fit: the phone used up the 0 ms left of your 200 ms budget."
 - **Fix:** For `left <= 0`, word it as "…could not fit: the phone used all of your 200 ms budget."
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 #### N8 — The orange split is labelled "Kept, too slow" but also counts failures and missing estimates
 
 - **File:** `app/components/SessionSummarySheet.tsx:45`
 - **Issue:** `split.kept` includes `no_estimate` and `server_failed` scans, not only over-budget ones.
 - **Fix:** Label it "Kept on phone", or keep the mockup's copy and add a footnote saying what it includes.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address N1–N8: review nitpicks"
 
 ## Tests
 

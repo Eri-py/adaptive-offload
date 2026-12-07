@@ -48,7 +48,7 @@ export type RouteChipContent = { tone: Tone; label: string };
 const plain = (text: string): TextSegment => ({ text });
 const num = (text: string): TextSegment => ({ text, strong: true });
 
-function formatMs(ms: number): string {
+export function formatMs(ms: number): string {
   return `${Math.round(ms).toLocaleString('en-US')} ms`;
 }
 
@@ -197,9 +197,13 @@ function sentenceFor(outcome: ScanOutcome): { headline: string; sentence: TextSe
       ...unsureLead(outcome),
       plain('The round trip estimate, '),
       estimateText(outcome),
-      plain(left > 0 ? ', was over the ' : ', could not fit: the phone used up the '),
-      ...budgetLeft(outcome),
-      plain('.'),
+      ...(left > 0 || outcome.budgetMs === null
+        ? [plain(', was over the '), ...budgetLeft(outcome), plain('.')]
+        : [
+            plain(', could not fit: the phone used all of your '),
+            num(formatMs(outcome.budgetMs)),
+            plain(' budget.'),
+          ]),
     ],
   };
 }
@@ -331,7 +335,7 @@ function escalatedSections(outcome: ScanOutcome): ExplainSection[] {
     {
       title: 'What it cost',
       rows: [
-        row('Phone ran first, then discarded', `+${formatMs(phoneMs)}`, null, true),
+        row('Phone ran first, then discarded', `+${formatMs(phoneMs)}`, 'measured', true),
         row('Server compute', formatGflops(serverGflops)),
         row('Photo uploaded', formatKb(outcome.payloadBytes)),
       ],
@@ -347,7 +351,7 @@ function keptSection(outcome: ScanOutcome): ExplainSection {
   const rows = foundRows(outcome);
   if (outcome.reason === 'server_failed') {
     const lost = Math.max(0, outcome.totalWaitMs - phoneMsOf(outcome.phone));
-    rows.unshift(row('Waited on the failed call', `+${formatMs(lost)}`, null, true));
+    rows.unshift(row('Waited on the failed call', `+${formatMs(lost)}`, 'measured', true));
   }
   return {
     title: 'What it cost',

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ScanOutcome } from '../services/detectionScanRecord';
+import { formatMs } from '../services/explain';
 import { summarize } from '../services/sessionSummary';
 import { metrics, tabularNums, type } from '../theme/tokens';
 import type { Palette } from '../theme/tokens';
@@ -15,10 +16,6 @@ export interface SessionSummarySheetProps {
   outcomes: readonly ScanOutcome[];
   onReset: () => void;
   onClose: () => void;
-}
-
-function formatMs(ms: number): string {
-  return `${Math.round(ms).toLocaleString('en-US')} ms`;
 }
 
 function formatCompute(gflops: number): string {
@@ -42,7 +39,7 @@ export default function SessionSummarySheet({
   const legend = [
     { label: `Phone ${split.phone}`, count: split.phone, color: theme.green },
     { label: `Server ${split.server}`, count: split.server, color: theme.blue },
-    { label: `Kept, too slow ${split.kept}`, count: split.kept, color: theme.orange },
+    { label: `Kept on phone ${split.kept}`, count: split.kept, color: theme.orange },
   ];
 
   return (
@@ -64,7 +61,7 @@ export default function SessionSummarySheet({
         </View>
         <View style={styles.stat}>
           <Text style={styles.statNum}>
-            {summary.serverComputeSavedMs === null ? '—' : formatMs(summary.serverComputeSavedMs)}
+            {summary.serverComputeSavedMs === null ? 'Not yet measured' : formatMs(summary.serverComputeSavedMs)}
           </Text>
           <Text style={styles.statLabel}>server GPU saved</Text>
         </View>

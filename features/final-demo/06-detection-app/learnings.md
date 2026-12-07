@@ -70,3 +70,8 @@
 - Sample thumbnails come from `resolveSampleUri` for all 24 (`useSampleUris`), because `cocoSamples` keeps its `require` table private.
 - `npx expo export --platform ios` bundles cleanly (2.2 MB Hermes bytecode); it proves the JS graph resolves but says nothing about native modules, which need the device run.
 - Removing the bird app left `cascadeScan.test.ts` carrying `trueSpecies: null` in its photo fixture; it was dropped with the field.
+
+## applyReview
+- Hook logic that must be tested under jest-expo belongs in a pure `services/*.ts` file with injected deps (as `recordCompletedScan.ts` is), because the hook files import native modules (`localDetector`, `preparePhoto`).
+- The app has no `lint` script, and eslint 9 can't read the repo's `.eslintrc`, so the implementer's `npm run lint` gate doesn't currently run for the app. The gate is `npx tsc --noEmit` plus `npm test`.
+- `SessionSummarySheet` and `SettingsSheet` take `formatMs` from `explain.ts`; move it to a small `format.ts` if `explain.ts` ever gains heavy imports.

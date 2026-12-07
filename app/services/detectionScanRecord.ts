@@ -1,8 +1,8 @@
 import type { CascadeDecision, CascadeReason } from './cascadeRule';
 import type { OffloadFailure } from './offloadClient';
 import type { Detection } from './postprocess';
+import type { PhotoSource } from './pickPhoto';
 
-export type PhotoSource = 'sample' | 'camera' | 'library';
 export type ScanPath = 'phone' | 'server' | 'phone_kept';
 // The cascade's reasons plus the one only known after the call: the escalation failed.
 export type ScanReason = CascadeReason | 'server_failed';
