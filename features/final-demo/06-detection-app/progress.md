@@ -43,10 +43,10 @@
 - Notes: 79 server tests pass.
 
 ## Task 8 — App test runner, config and cascade rule
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:21:32
+- Completed: 2026-12-06 20:23:01
+- Notes: 15 jest tests pass; tsc clean. tsconfig.json also edited (types: [jest]) — TS 6 defaults types to empty.
 
 ## Task 9 — Letterbox, postprocess and sample accuracy
 - Status: not started

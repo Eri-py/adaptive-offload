@@ -28,3 +28,8 @@
 
 ## Task 7 — Server integration test
 - Mirrors `test_integration_scans.py`: override `get_detection_scan_recorder` with `partial(record_detection_scan, engine=engine)`, then compare every payload field to the stored row. A shared `_SERVER_FIELDS` dict keeps the escalated and other-path payloads' `server_*` values identical.
+
+## Task 8 — App test runner, config and cascade rule
+- `npx expo install jest-expo jest @types/jest -- --save-dev` still put all three in `dependencies`; moved them to `devDependencies` by hand and re-synced the lockfile with `npm install --package-lock-only`. Installed: jest ~29.7.0, jest-expo ~57.0.6, @types/jest 29.5.14.
+- TypeScript 6 defaults `types` to empty, so `@types/jest` globals (`it`, `expect`, `jest`) are not found until `"types": ["jest"]` is added to `app/tsconfig.json` (a file outside the task list, needed for `tsc --noEmit` to pass).
+- Testing the load-time validation: `jest.resetModules()` + `jest.doMock` of the JSON, then `require` the module inside `expect(() => ...).toThrow`.
