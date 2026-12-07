@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import { StyleSheet, Switch, TextInput } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { REFERENCE_UPLOAD_BYTES, type ModelStatus } from '../hooks/useNetworkMonitor';
 import type { UseServerHealth } from '../hooks/useServerHealth';
 import type { UseServerSettings } from '../hooks/useServerSettings';
@@ -21,6 +21,11 @@ const BUDGET_OPTIONS = BUDGET_PRESETS.map((preset) => ({
   label: preset.label,
 }));
 
+const CALIBRATION_LENGTHS = ['100', '300', '500'].map((value) => ({ value, label: value }));
+const DEFAULT_CALIBRATION_LENGTH = '300';
+// A run averages about 12 s an image: ~10 s of random wait plus the scan itself.
+const SECONDS_PER_IMAGE = 12;
+
 export interface SettingsSheetProps {
   visible: boolean;
   budgetMs: Budget;
@@ -33,6 +38,8 @@ export interface SettingsSheetProps {
   server: UseServerSettings;
   recordOtherPath: boolean;
   onRecordOtherPathChange: (value: boolean) => void;
+  // Starts a calibration run of this many images; the screen closes the sheet.
+  onStartCalibration: (length: number) => void;
   onClose: () => void;
 }
 
@@ -64,11 +71,13 @@ export default function SettingsSheet({
   server,
   recordOtherPath,
   onRecordOtherPathChange,
+  onStartCalibration,
   onClose,
 }: SettingsSheetProps): ReactElement {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [, setTick] = useState(0);
+  const [calibrationLength, setCalibrationLength] = useState(DEFAULT_CALIBRATION_LENGTH);
 
   useEffect(() => {
     if (!visible) return;
@@ -195,6 +204,27 @@ export default function SettingsSheet({
           trailing={<Switch value={recordOtherPath} onValueChange={onRecordOtherPathChange} />}
         />
       </GroupedSection>
+
+      <GroupedSection
+        header="Calibration"
+        tight
+        bare
+        footer={`Scans COCO test images from the server, both paths every time, with random waits. About ${Math.round((Number(calibrationLength) * SECONDS_PER_IMAGE) / 60)} min for ${calibrationLength}. Recorded as calibration, never as evaluation.`}
+      >
+        <SegmentedControl
+          options={CALIBRATION_LENGTHS}
+          selected={calibrationLength}
+          onChange={setCalibrationLength}
+        />
+        <View style={styles.startGap} />
+        <View style={styles.startCard}>
+          <ListRow
+            isFirst
+            leading={<Text style={styles.action}>Start calibration run</Text>}
+            onPress={() => onStartCalibration(Number(calibrationLength))}
+          />
+        </View>
+      </GroupedSection>
     </SheetFrame>
   );
 }
@@ -211,6 +241,14 @@ const createStyles = (theme: Palette) =>
       textAlign: 'right',
       color: theme.label,
       backgroundColor: theme.groupedTertiary,
+    },
+    action: { ...type.body, color: theme.blue },
+    startGap: { height: 8 },
+    startCard: {
+      backgroundColor: theme.groupedSecondary,
+      borderRadius: metrics.cardRadius,
+      marginHorizontal: metrics.sideMargin,
+      overflow: 'hidden',
     },
     fieldWide: { flex: 1, minWidth: metrics.minRowHeight * 4 },
   });

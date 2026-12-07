@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ScanResult } from '../services/calibrationRun';
 import { runCascadeScan } from '../services/cascadeScan';
 import type { CascadeDeps } from '../services/cascadeScan';
 import { threshold } from '../services/detectionConfig';
@@ -37,7 +38,8 @@ export type DetectionScanState = {
 export type ScanRunOptions = { budgetMs: number | null; recordOtherPath: boolean };
 
 export type UseDetectionScan = DetectionScanState & {
-  startScan: (photo: ChosenPhoto, options: ScanRunOptions) => Promise<void>;
+  // Resolves with the finished scan (or why there was none) once it is recorded.
+  startScan: (photo: ChosenPhoto, options: ScanRunOptions) => Promise<ScanResult>;
   reset: () => void;
   // Why the on-device model failed to load, or null; visible before the first scan.
   modelError: string | null;
@@ -59,6 +61,8 @@ const INITIAL: DetectionScanState = {
   error: null,
   record: { status: 'idle' },
 };
+
+const SUPERSEDED = 'The scan was dismissed before it finished';
 
 // Lets React commit and the screen paint before a blocking step (on-device decode blocks JS).
 function afterPaint(): Promise<void> {
@@ -98,7 +102,7 @@ export function useDetectionScan({
   }, []);
 
   const startScan = useCallback(
-    async (photo: ChosenPhoto, options: ScanRunOptions): Promise<void> => {
+    async (photo: ChosenPhoto, options: ScanRunOptions): Promise<ScanResult> => {
       scanId.current += 1;
       const id = scanId.current;
       const patch = (next: Partial<DetectionScanState>): void => {
@@ -111,11 +115,9 @@ export function useDetectionScan({
       try {
         prepared = await preparePhoto(photo.uri, photo.sample);
       } catch (error) {
-        patch({
-          phase: 'failed',
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return;
+        const message = error instanceof Error ? error.message : String(error);
+        patch({ phase: 'failed', error: message });
+        return { ok: false, error: message };
       }
       patch({
         phase: 'running',
@@ -123,7 +125,7 @@ export function useDetectionScan({
       });
       // The on-device run blocks JS, so let the running state paint first (outside the timed run).
       await afterPaint();
-      if (scanId.current !== id) return;
+      if (scanId.current !== id) return { ok: false, error: SUPERSEDED };
 
       const deps: CascadeDeps = {
         detectOnPhone,
@@ -136,7 +138,7 @@ export function useDetectionScan({
       const result = await runCascadeScan(photo, prepared, { ...options, threshold }, deps);
       if (!result.ok) {
         patch({ phase: 'failed', error: result.error });
-        return;
+        return { ok: false, error: result.error };
       }
       // The scan is recorded even if the user dismissed it while it finished; only UI state is
       // guarded by the scan id (patch ignores stale ids).
@@ -150,6 +152,7 @@ export function useDetectionScan({
         beforePost: afterPaint,
       });
       patch({ record });
+      return { ok: true, outcome: result.outcome };
     },
     [getEstimate, recordOffload, onOutcome],
   );

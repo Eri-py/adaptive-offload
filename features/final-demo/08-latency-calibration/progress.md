@@ -43,10 +43,10 @@
 - Notes: —
 
 ## Task 8 — Calibration UI and wiring
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:20:10
+- Completed: 2026-12-07 02:22:04
+- Notes: useDetectionScan.startScan now resolves with ScanResult. Last-scan header has no image id (state lacks it).
 
 ## Task 9 — Fit command
 - Status: not started

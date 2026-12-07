@@ -32,3 +32,10 @@
 - `app` has no `lint` script and no eslint config (ESLint 9 rejects .eslintrc); the app quality gate is `npx tsc --noEmit` + jest + prettier.
 - `runCalibration` takes an optional `now` dep and a `wait` that resolves (never throws) on abort; the countdown slices the wait into 250 ms ticks so progress shows `waitLeftMs` and a stop request lands within a tick.
 - `fetchCalibrationPhoto` saves bytes to `Paths.cache/calibration-<index>.jpg` via `File.create({overwrite:true})` + `write(bytes)`; not exercised by Jest (native import), needs a device check.
+
+## Task 8 — Calibration UI and wiring
+
+- `useDetectionScan.startScan` now resolves with a `ScanResult` (`{ok, outcome}` or `{ok:false, error}`) instead of void; DetectScreen ignores it, the calibration hook passes it straight to `runCalibration` as `scan`. A scan dismissed mid-flight resolves as a failure ("dismissed before it finished").
+- Calibration scans share the manual scan's state, so closing the run screen calls `reset()` to avoid the last calibration frame reappearing as a result overlay.
+- `ListRow` has no tinted label; the "Start calibration run" action uses `leading={<Text>}` with `isFirst`. Avoided editing ListRow (outside the task's file list).
+- The run state has no image id, so the "Last scan" header has no id (mock shows one); add it to `CalibrationState` if wanted.
