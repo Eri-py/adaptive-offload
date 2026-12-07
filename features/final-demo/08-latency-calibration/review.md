@@ -43,7 +43,7 @@ There are no out-of-scope features. The routing rule (`decideCascade`) and the t
 - **File:** `training/analysis/latency/fit.py:146-158`
 - **Issue:** The spec acceptance criterion says the fit command "prints the model's and the baseline's median and 90th-percentile absolute error and mean signed error, with scan counts". `main()` prints only the < 30 refusal. A successful run is silent, and the numbers only appear in `findings/latency-model.md`.
 - **Fix:** After `run(...)`, print the fit/test scan counts and the model and baseline `median_abs_ms`/`p90_abs_ms`/`mean_signed_ms`, plus the written paths. Reusing the error-table rows from `report.py` is simplest. Add a test that captures stdout.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S3: print fit results; clamp test predictions at the ping"
 
 ## Suggestions
 
@@ -66,7 +66,7 @@ There are no out-of-scope features. The routing rule (`decideCascade`) and the t
 - **File:** `training/analysis/latency/fit.py:93`, compared with `app/services/roundTripModel.ts:64`
 - **Issue:** The app clamps the model's prediction to at least `ping_ms`. The fit scores the unclamped `test.features @ coefficients`. The median, p90 and signed errors written to the asset and the findings can therefore differ from what the phone actually predicts, which is the number the A8 report cites.
 - **Fix:** Score `np.maximum(test.features @ coefficients, test.ping)` so the reported error describes the shipped estimator. Say so in one line of the findings text.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S3: print fit results; clamp test predictions at the ping"
 
 #### S4 — A rejected run promise leaves the run screen stuck, and the keep-awake failure is silent
 

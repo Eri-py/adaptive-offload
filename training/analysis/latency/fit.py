@@ -92,7 +92,8 @@ def fit_scans(scans: pd.DataFrame) -> FitResult:
     fit_rows, test_rows = scans.iloc[:fit_count], scans.iloc[fit_count:]
     train, test = _design(fit_rows), _design(test_rows)
     coefficients, *_ = np.linalg.lstsq(train.features, train.measured, rcond=None)
-    predicted = test.features @ coefficients
+    # The app never predicts below the ping (roundTripModel.ts), so score the same.
+    predicted = np.maximum(test.features @ coefficients, test.ping)
     baseline = test.ping + BASELINE_ALLOWANCE_MS
     return FitResult(
         intercept_ms=float(coefficients[0]),
@@ -145,6 +146,27 @@ def run(engine: Engine, out_model: Path, findings_dir: Path) -> FitResult:
     return result
 
 
+def _summary_row(label: str, stats: ErrorStats) -> str:
+    return (
+        f"{label}: median abs {stats.median_abs_ms:.1f} ms, p90 abs {stats.p90_abs_ms:.1f} ms, "
+        f"mean signed {stats.mean_signed_ms:+.1f} ms"
+    )
+
+
+def summary(result: FitResult, out_model: Path, findings_dir: Path) -> str:
+    """Console text for a successful fit: scan counts, test errors and the written paths."""
+    return "\n".join(
+        [
+            f"Scans: {result.fit_scans} fit, {result.test_scans} test",
+            _summary_row("Model", result.model_error),
+            _summary_row("Baseline", result.baseline_error),
+            f"Wrote {out_model}",
+            f"Wrote {findings_dir / REPORT_FILE}",
+            f"Wrote {findings_dir / FIGURE_FILE}",
+        ]
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--out-model", type=Path, default=DEFAULT_MODEL_PATH)
@@ -152,10 +174,11 @@ def main() -> int:
     args = parser.parse_args()
     load_dotenv(ENV_PATH)
     try:
-        run(get_engine(), args.out_model, args.findings_dir)
+        result = run(get_engine(), args.out_model, args.findings_dir)
     except TooFewScansError as error:
         print(error)
         return 1
+    print(summary(result, args.out_model, args.findings_dir))
     return 0
 
 

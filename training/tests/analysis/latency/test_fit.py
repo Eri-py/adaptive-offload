@@ -10,7 +10,14 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from analysis.latency.fit import MIN_SCANS, TooFewScansError, fit_scans, model_json, run
+from analysis.latency.fit import (
+    MIN_SCANS,
+    TooFewScansError,
+    fit_scans,
+    model_json,
+    run,
+    summary,
+)
 from analysis.latency.report import FIGURE_FILE, REPORT_FILE
 from tests.analysis.live.test_records import _scan
 
@@ -113,3 +120,27 @@ def test_refusal_writes_nothing(postgres_engine: Engine, tmp_path: Path) -> None
     with pytest.raises(TooFewScansError):
         run(postgres_engine, tmp_path / "model.json", tmp_path / "findings")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_predictions_are_floored_at_the_ping() -> None:
+    frame = _synthetic(40)
+    frame["server_round_trip_ms"] = 0.5 * frame["ping_ms"]  # unclamped fit lands below ping
+    result = fit_scans(frame)
+    test_ping = frame["ping_ms"].iloc[result.fit_scans :].tolist()
+    assert result.model_predicted == pytest.approx(test_ping)
+    assert result.model_error.mean_signed_ms == pytest.approx(
+        np.mean(np.array(test_ping) - np.array(result.measured))
+    )
+
+
+def test_summary_lists_counts_errors_and_paths(tmp_path: Path) -> None:
+    result = fit_scans(_synthetic(40))
+    text = summary(result, tmp_path / "model.json", tmp_path / "findings")
+    assert "Scans: 32 fit, 8 test" in text
+    for stats in (result.model_error, result.baseline_error):
+        assert f"median abs {stats.median_abs_ms:.1f} ms" in text
+        assert f"p90 abs {stats.p90_abs_ms:.1f} ms" in text
+        assert f"mean signed {stats.mean_signed_ms:+.1f} ms" in text
+    assert str(tmp_path / "model.json") in text
+    assert str(tmp_path / "findings" / REPORT_FILE) in text
+    assert str(tmp_path / "findings" / FIGURE_FILE) in text

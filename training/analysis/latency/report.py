@@ -77,7 +77,7 @@ def build_report(result: FitResult) -> str:
         "## Test error",
         "",
         "Predicted minus measured, on the test scans. The baseline is the ping plus a",
-        "fixed allowance.",
+        "fixed allowance. Model predictions are floored at the ping, as the app does.",
         "",
         "| Estimate | Median abs (ms) | p90 abs (ms) | Mean signed (ms) |",
         "| --- | --- | --- | --- |",
