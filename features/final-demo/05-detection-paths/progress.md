@@ -61,9 +61,9 @@
 - Notes: Also edited server/tests/core/test_app.py (classify warm-up test now stubs detection loaders) and test_wiring.py. Warm-up runs forward + one NMS; only verified with stubs.
 
 ## Task 11 — Integration: `/detect` end to end
-- Status: not started
-- Started: —
-- Completed: —
+- Status: completed
+- Started: 2026-12-06 19:42:38
+- Completed: 2026-12-06 19:43:10
 - Notes: —
 
 ## Task 12 — Produce the records, threshold, test report and samples (needs the user)
