@@ -13,13 +13,13 @@
 - Notes: 9 tests; build_report takes the scan time range as extra arguments
 
 ## Task 3 — Command and integration test
-- Status: in progress
+- Status: completed
 - Started: 2026-12-07 17:58:26
-- Completed: —
-- Notes: —
+- Completed: 2026-12-07 17:59:39
+- Notes: 2 Postgres integration tests; 44 replay tests total
 
 ## Task 4 — Regression test run
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 17:59:39
+- Completed: 2026-12-07 17:59:39
+- Notes: tests/analysis 140 passed; ruff clean in training/

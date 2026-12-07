@@ -13,3 +13,9 @@
 - `ReplayResults` carries no scan times, so `build_report(results, first_scan_at, last_scan_at)` takes them as arguments; Task 3 should pass ISO strings from the raw (pre-filter) scans' `recorded_at`, as `analysis.latency.fit` does.
 - `build_report` embeds `![...](cascade-replay.png)` under "Replay by budget"; `save_figure` strips the Software metadata so PNG reruns are byte-identical (tested).
 - mypy needs `budget_ms is not None` filtering when building the x list for plotting (`int | None` is not accepted by `Axes.plot`).
+
+## Task 3 — Command and integration test
+
+- `run` reads the time range from `filter_usable(scans).frame["recorded_at"]` (first and last usable scan), not the raw scans, and passes ISO strings to `build_report`; `filter_usable` is called twice (once inside `compute_replay`), which is cheap.
+- `DEFAULT_RESAMPLES` lives in `analysis.live.metrics`; mypy rejects importing it via `analysis.replay.replay` (not re-exported).
+- Rows with a null `phone_found`/`server_found` or `known_objects` of 0 still pass `read_calibration_scans`, so they count as left out in the replay; the too-few test confirms no findings directory is created.
