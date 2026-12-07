@@ -54,3 +54,9 @@
 - mypy override for `ultralytics.*` plus `# type: ignore[attr-defined]` on `from ultralytics import YOLO`; `model.fuse(...)` result is cast via Any since ultralytics is untyped.
 - `load_detection_model` is untested beyond the no-CUDA error (needs real weights + GPU); `DetectionConfig` ignores any `cascade` block in detection.json.
 - Truncated JPEGs raise OSError at `.convert()`; mapped with UnidentifiedImageError and DecompressionBombError to ImageDecodeError.
+
+## Task 10 — /detect endpoint
+
+- Adding detection loading to the lifespan means every test that runs `create_app(load_resources=True)` must also monkeypatch `load_detection_model`/`load_detection_config` on `api.core.app` (see `_stub_loaders` in `server/tests/core/test_app.py`); otherwise they hit the CUDA check or missing weights.
+- FastAPI's `app.routes` now yields `_IncludedRouter` entries without `.path`; assert on `app.openapi()["paths"]` instead.
+- Detection warm-up runs one full 640 forward plus one `non_max_suppression` call and a CUDA synchronize, so neither cold start is billed to a request. The stub detector for tests returns a raw `(1, 84, 8400)` tensor with one anchor set, shared via `StubDetector` in `server/tests/conftest.py`.
