@@ -13,10 +13,13 @@ class DetectionScanRequest(BaseModel):
     from (phone, server, or phone_kept when the escalation failed or lost); `reason` is why the
     rule chose it. The `server_*` columns are null when the server did not run, and
     `other_path_recorded` marks a counterfactual server run of the path not taken. The
-    `*_found` and `known_objects` counts are only set for samples, which have ground truth.
+    `ping_ms`/`idle_ms`/`estimator`/`estimator_model_id` describe the round-trip estimate's
+    inputs and source; they are null from older phones. `photo_source` "calibration" marks
+    records from the latency-calibration run. The `*_found` and `known_objects` counts are only
+    set for samples, which have ground truth.
     """
 
-    photo_source: Literal["sample", "camera", "library"]
+    photo_source: Literal["sample", "camera", "library", "calibration"]
     sample_image_id: int | None = None
     image_width: int
     image_height: int
@@ -29,6 +32,10 @@ class DetectionScanRequest(BaseModel):
     remaining_budget_ms: float | None = None
     predicted_round_trip_ms: float | None = None
     estimate_age_ms: float | None = None
+    ping_ms: float | None = None
+    idle_ms: float | None = None
+    estimator: Literal["model", "fallback"] | None = None
+    estimator_model_id: str | None = None
     estimate_samples: int
     estimate_offload_samples: int
     estimate_probe_samples: int

@@ -7,10 +7,10 @@
 - Notes: Also edited test_detection_scan_migration.py to exclude 0009 columns (it compares 0008 against the whole model).
 
 ## Task 2 — Scan-record contract accepts calibration and estimate inputs
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:13:18
+- Completed: 2026-12-07 02:14:12
+- Notes: record.py unchanged: it builds rows from model_dump().
 
 ## Task 3 — Calibration manifest command
 - Status: not started

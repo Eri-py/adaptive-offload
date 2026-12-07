@@ -41,6 +41,10 @@ def _payload(**overrides: Any) -> dict[str, Any]:
         "remaining_budget_ms": 590.0,
         "predicted_round_trip_ms": 320.0,
         "estimate_age_ms": 1200.0,
+        "ping_ms": None,
+        "idle_ms": None,
+        "estimator": None,
+        "estimator_model_id": None,
         "estimate_samples": 6,
         "estimate_offload_samples": 2,
         "estimate_probe_samples": 4,
@@ -118,6 +122,23 @@ def test_escalated_sample_scan(app: FastAPI, postgres_engine: Engine) -> None:
     assert rows[0].id == scan_id
     assert rows[0].recorded_at.tzinfo is not None
     _assert_round_trip(rows[0], payload)
+
+
+def test_calibration_scan_with_estimate_inputs(app: FastAPI, postgres_engine: Engine) -> None:
+    payload = _payload(
+        photo_source="calibration",
+        ping_ms=42.5,
+        idle_ms=1500.0,
+        estimator="model",
+        estimator_model_id="m-1",
+        path="server",
+        reason="fits",
+        **_SERVER_FIELDS,
+    )
+
+    _post(app, postgres_engine, payload)
+
+    _assert_round_trip(_rows(postgres_engine)[0], payload)
 
 
 def test_phone_kept_over_budget_camera_scan(app: FastAPI, postgres_engine: Engine) -> None:
