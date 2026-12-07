@@ -20,7 +20,7 @@ import {
 // Settings' reference photo size, used when the estimate is shown with no photo in hand.
 export const REFERENCE_UPLOAD_BYTES = 200_000;
 
-export type ModelStatus = { status: 'fitted' } | { status: 'fallback'; reason: string };
+export type ModelStatus = { status: 'fitted'; fitScans: number } | { status: 'fallback'; reason: string };
 
 // Loaded once at module load; a bad asset becomes a fallback reason, never a crash.
 const PARSED_MODEL = parseRoundTripModel(require('../assets/models/round-trip-model.json'));
@@ -28,7 +28,7 @@ const MODEL: RoundTripModel | null = PARSED_MODEL.model;
 const MODEL_STATUS: ModelStatus =
   MODEL === null
     ? { status: 'fallback', reason: PARSED_MODEL.reason ?? 'Model unavailable' }
-    : { status: 'fitted' };
+    : { status: 'fitted', fitScans: MODEL.fitScans };
 
 export interface UseNetworkMonitor extends NetworkEstimate {
   // Contribute the measured round trip of an offload that actually completed.

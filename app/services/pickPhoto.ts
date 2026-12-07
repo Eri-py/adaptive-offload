@@ -1,13 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
 import type { CocoSample } from './cocoSamples';
 
-export type PhotoSource = 'camera' | 'library' | 'sample';
+export type PhotoSource = 'camera' | 'library' | 'sample' | 'calibration';
 
 export interface ChosenPhoto {
   // Local file URI, directly usable by expo-image-manipulator.
   uri: string;
   source: PhotoSource;
-  // Ground truth for a bundled COCO sample; null for camera and library photos.
+  // Ground truth for a bundled COCO sample or a calibration photo; null for camera and library photos.
   sample: CocoSample | null;
 }
 

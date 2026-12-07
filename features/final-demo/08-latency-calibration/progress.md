@@ -31,10 +31,10 @@
 - Notes: SettingsSheet.tsx touched to keep compiling (getEstimate(null)).
 
 ## Task 6 — Record estimate inputs; calibration source; Settings Network rows
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:17:38
+- Completed: 2026-12-07 02:18:49
+- Notes: Also touched useNetworkMonitor.ts (fitScans), DetectScreen.tsx (modelStatus prop), explain/sessionSummary tests fixtures; explain.ts/sessionSummary.ts needed no change.
 
 ## Task 7 — Calibration client and pure run loop
 - Status: not started

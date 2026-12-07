@@ -143,6 +143,12 @@ describe('runCascadeScan', () => {
     expect(outcome.predictedRoundTripMs).toBe(123);
     expect(outcome.estimateSamples).toBe(2);
     expect(outcome.estimateAgeMs).toBe(500);
+    expect(outcome).toMatchObject({
+      pingMs: null,
+      idleMs: null,
+      estimator: 'fallback',
+      estimatorModelId: null,
+    });
   });
 
   it('escalates when unsure and the round trip fits, then records the offload', async () => {

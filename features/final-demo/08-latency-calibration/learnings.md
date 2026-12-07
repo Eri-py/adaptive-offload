@@ -22,3 +22,8 @@
 - `lastRequestAtMs()` is set inside `request()` right after `fetch` is dispatched, so health probes and scan posts both count as requests (idle is measured from either).
 - Model path needs at least one probe (latest probe = ping); with a model but no probe the estimate falls back. A missing last-request time is treated as idle 0 in the model.
 - `SettingsSheet.tsx` (not in the task's Files list) needed a one-line change, `getEstimate(null)`, to keep compiling.
+
+## Task 6
+- explain.ts and sessionSummary.ts key on `outcome.known`/`found`, not `photoSource`, so a calibration photo (non-null `sample`) already scores like a sample; no change was needed there.
+- The app has no `lint` script and no prettier config; format with `npx prettier --single-quote --print-width 100`. Plain `prettier --write` reformats whole files.
+- `ModelStatus` 'fitted' now carries `fitScans` so Settings can show "Fitted model · N scans".

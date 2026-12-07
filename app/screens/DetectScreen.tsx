@@ -228,6 +228,7 @@ export default function DetectScreen(): ReactElement {
         onBudgetChange={(next) => void budget.setBudget(next)}
         budgetSaveError={budget.saveError}
         getEstimate={monitor.getEstimate}
+        modelStatus={monitor.modelStatus}
         health={health}
         server={server}
         recordOtherPath={recordOtherPath}

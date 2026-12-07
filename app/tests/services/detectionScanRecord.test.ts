@@ -22,6 +22,10 @@ const CONTRACT_FIELDS = [
   'estimate_offload_samples',
   'estimate_probe_samples',
   'probe_allowance_ms',
+  'ping_ms',
+  'idle_ms',
+  'estimator',
+  'estimator_model_id',
   'path',
   'reason',
   'escalation_failed',
@@ -61,6 +65,10 @@ const base: ScanOutcome = {
   estimateOffloadSamples: 3,
   estimateProbeSamples: 2,
   probeAllowanceMs: 50,
+  pingMs: 40,
+  idleMs: 3000,
+  estimator: 'model',
+  estimatorModelId: '2026-12-01T00:00:00Z',
   cascade: { action: 'answer', reason: 'confident', remainingBudgetMs: 380 },
   path: 'phone',
   reason: 'confident',
@@ -185,6 +193,32 @@ describe('buildDetectionScanRecord', () => {
       server_found: 3,
       budget_ms: null,
       remaining_budget_ms: null,
+    });
+  });
+
+  it('records the estimate inputs and a calibration photo', () => {
+    const r = expectAllFields({ ...base, photoSource: 'calibration' });
+    expect(r).toMatchObject({
+      photo_source: 'calibration',
+      sample_image_id: 7,
+      known_objects: 3,
+      ping_ms: 40,
+      idle_ms: 3000,
+      estimator: 'model',
+      estimator_model_id: '2026-12-01T00:00:00Z',
+    });
+    const none = buildDetectionScanRecord({
+      ...base,
+      pingMs: null,
+      idleMs: null,
+      estimator: 'fallback',
+      estimatorModelId: null,
+    });
+    expect(none).toMatchObject({
+      ping_ms: null,
+      idle_ms: null,
+      estimator: 'fallback',
+      estimator_model_id: null,
     });
   });
 

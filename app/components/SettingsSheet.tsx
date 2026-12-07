@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { StyleSheet, Switch, TextInput } from 'react-native';
+import { REFERENCE_UPLOAD_BYTES, type ModelStatus } from '../hooks/useNetworkMonitor';
 import type { UseServerHealth } from '../hooks/useServerHealth';
 import type { UseServerSettings } from '../hooks/useServerSettings';
 import type { Budget } from '../services/budgetSetting';
@@ -27,11 +28,21 @@ export interface SettingsSheetProps {
   budgetSaveError: string | null;
   // Read at render, and again each second while open, so the estimate's age counts up.
   getEstimate: (payloadBytes: number | null) => NetworkEstimate;
+  modelStatus: ModelStatus;
   health: UseServerHealth;
   server: UseServerSettings;
   recordOtherPath: boolean;
   onRecordOtherPathChange: (value: boolean) => void;
   onClose: () => void;
+}
+
+function describeEstimator(estimate: NetworkEstimate, modelStatus: ModelStatus): string {
+  if (estimate.estimator === 'model' && modelStatus.status === 'fitted') {
+    return `Fitted model · ${modelStatus.fitScans} scans`;
+  }
+  const allowance = `Fallback · ping + ${Math.round(estimate.probeAllowanceMs)} ms`;
+  if (estimate.offloadSamples + estimate.probeSamples === 0) return allowance;
+  return `${allowance} · ${describeBasis(estimate.offloadSamples, estimate.probeSamples)}`;
 }
 
 function describeBasis(offloadSamples: number, probeSamples: number): string {
@@ -48,6 +59,7 @@ export default function SettingsSheet({
   onBudgetChange,
   budgetSaveError,
   getEstimate,
+  modelStatus,
   health,
   server,
   recordOtherPath,
@@ -64,7 +76,7 @@ export default function SettingsSheet({
     return () => clearInterval(timer);
   }, [visible]);
 
-  const estimate = getEstimate(null);
+  const estimate = getEstimate(REFERENCE_UPLOAD_BYTES);
   const selectedPreset = BUDGET_PRESETS.find((p) => p.budgetMs === budgetMs) ?? BUDGET_PRESETS[1];
   const healthTone =
     health.status === 'reachable' ? 'good' : health.status === 'unreachable' ? 'bad' : 'neutral';
@@ -91,7 +103,7 @@ export default function SettingsSheet({
         />
       </GroupedSection>
 
-      <GroupedSection header="Network">
+      <GroupedSection header="Network" footer="The estimate is for a 200 KB photo.">
         <ListRow
           isFirst
           label="Round trip estimate"
@@ -106,10 +118,7 @@ export default function SettingsSheet({
           label="Updated"
           value={estimate.ageMs === null ? '—' : `${Math.round(estimate.ageMs / 1000)} s ago`}
         />
-        <ListRow
-          label="Based on"
-          value={describeBasis(estimate.offloadSamples, estimate.probeSamples)}
-        />
+        <ListRow label="Based on" value={describeEstimator(estimate, modelStatus)} />
       </GroupedSection>
 
       <GroupedSection
