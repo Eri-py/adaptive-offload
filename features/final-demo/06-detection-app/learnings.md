@@ -51,3 +51,11 @@
 - Bridge for task 13: `ChosenPhoto` keeps `trueSpecies` (and `TrueSpecies`) next to the new `sample`; `samples.ts` and `pickFromLibrary` pass `sample: null`. Delete `trueSpecies` with the bird code. `pickFromCamera`, `classifyImage` and the expo-image-picker `cameraPermission` string also remain until task 13.
 - App has no `lint` script; the gate is `npx tsc --noEmit` and `npm test`.
 - Native modules (Skia, tflite, ImageManipulator) are untested here; the device run is the check.
+
+## Task 12 — Scan orchestration
+
+- `detectImage` drops the server's `image_score`, so `ServerRun.score` is recomputed with `imageScore(detections)` (mean confidence, same definition as the phone). If the server's score ever diverges, expose it from `DetectOutcome` instead.
+- `runCascadeScan` returns `{ ok: true, outcome } | { ok: false, error }`. A phone run that throws has no answer and no phone fields for the record, so it is a scan failure and no record is posted.
+- `threshold` is passed in `CascadeOptions` (the hook supplies it from `detectionConfig`) so the orchestrator imports no JSON/native modules and tests pick their own threshold.
+- Budget timing uses `deps.now()` for the wall clock (phone start to answer); the decision itself uses the model-reported decode+model+postprocess. Fake clocks in tests must advance per call: only two `now()` reads happen per scan.
+- The app has no `lint` script in package.json; the gate here was `npx tsc --noEmit` and `npm test`.
