@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from torch import nn
 from ultralytics.utils import nms
 
-from api.controller import classification, detection, health, scans
+from api.controller import classification, detection, detection_scans, health, scans
 from api.core.config import load_settings
 from api.services.classification.model import load_model, load_species
 from api.services.classification.preprocess import INPUT_SIZE
@@ -73,6 +73,7 @@ def create_app(load_resources: bool = True) -> FastAPI:
     app.include_router(classification.router)
     app.include_router(detection.router)
     app.include_router(scans.router)
+    app.include_router(detection_scans.router)
     return app
 
 

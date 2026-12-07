@@ -10,6 +10,10 @@ from torch import nn
 from api.services.classification.request_log import RequestLogger, log_classify_request
 from api.services.detection.model import DetectionConfig
 from api.services.detection.request_log import DetectRequestLogger, log_detect_request
+from api.services.detection_scans.record import (
+    DetectionScanRecorder,
+    record_detection_scan,
+)
 from api.services.scans.record import ScanRecorder, record_scan
 
 
@@ -90,3 +94,8 @@ def get_detection_device(model: Annotated[nn.Module, Depends(get_detection_model
 def get_detect_logger() -> DetectRequestLogger:
     """The best-effort detect-log writer; tests override it to bind an ephemeral engine."""
     return log_detect_request
+
+
+def get_detection_scan_recorder() -> DetectionScanRecorder:
+    """The detection-scan writer (raises on failure); tests override it to bind a test engine."""
+    return record_detection_scan

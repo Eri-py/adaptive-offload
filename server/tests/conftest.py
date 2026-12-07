@@ -22,6 +22,7 @@ from api.core.app import create_app
 from api.dependencies.providers import (
     get_detect_logger,
     get_detection_config,
+    get_detection_scan_recorder,
     get_loaded_detection_model,
     get_loaded_model,
     get_request_logger,
@@ -86,6 +87,9 @@ def app(stub_species: list[str]) -> FastAPI:
     application.dependency_overrides[get_detect_logger] = lambda: lambda *args, **kwargs: None
     # Same for scan records: a test hitting POST /scans must never touch a real database.
     application.dependency_overrides[get_scan_recorder] = lambda: lambda record: "stub-scan-id"
+    application.dependency_overrides[get_detection_scan_recorder] = lambda: (
+        lambda record: "stub-detection-scan-id"
+    )
     return application
 
 

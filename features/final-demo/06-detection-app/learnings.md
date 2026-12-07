@@ -21,3 +21,7 @@
 ## Task 5 — detection_scans model and migration 0008
 - A regex over the model's `mapped_column(...)` lines to generate the migration misses multi-line columns (`recorded_at`); the guard test (column-name list comparison) is what catches that, so keep it comparing names, types, nullability and PK.
 - Guard test for a single model needs no `parametrize`; copy of 0007's guard simplified accordingly. `test_models.py` round-trip also extended with a `DetectionScan` row.
+
+## Task 6 — POST /detection-scans
+- Straight mirror of `/scans`; test_wiring.py does not enumerate routes, so no change there. The shared `app` fixture stubs `get_detection_scan_recorder` to return "stub-detection-scan-id".
+- Heredoc `python -` edits fail silently-ish if the venv is not active in the same command (`python: command not found`); activate `.venv` in the same Bash call.

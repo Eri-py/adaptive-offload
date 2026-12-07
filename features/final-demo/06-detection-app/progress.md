@@ -31,10 +31,10 @@
 - Notes: 4 database tests pass; migration not applied.
 
 ## Task 6 — `POST /detection-scans`
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:19:35
+- Completed: 2026-12-06 20:20:46
+- Notes: 76 server tests pass.
 
 ## Task 7 — Server integration test
 - Status: not started
