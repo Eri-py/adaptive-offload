@@ -12,11 +12,11 @@
     "expo-image-manipulator": "~57.0.23",
     "expo-image-picker": "~57.0.22",
     "expo-status-bar": "~57.0.1",
-    "jpeg-js": "^0.4.4",
     "react": "19.2.3",
     "react-native": "0.86.3",
     "react-native-fast-tflite": "^3.0.1",
-    "react-native-nitro-modules": "^0.37.1"
+    "react-native-nitro-modules": "^0.37.1",
+    "react-native-safe-area-context": "~5.7.0"
   },
   "devDependencies": {
     "@expo/ngrok": "^4.1.3",

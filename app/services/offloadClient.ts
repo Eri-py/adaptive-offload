@@ -4,24 +4,6 @@ import { readServerUrl } from './serverConfig';
 // Generous: a slow first request over the relay must not look like an outage.
 export const REQUEST_TIMEOUT_MS = 5000;
 
-export type Top3Entry = {
-  index: number;
-  name: string;
-  probability: number;
-};
-
-export type ClassifyResponse = {
-  species: string;
-  class_index: number;
-  max_probability: number;
-  top2_margin: number;
-  top3: Top3Entry[];
-  compute_ms: number;
-  geometric_transform_applied: boolean;
-  // Id the server logged this request under; null if it was not logged (or an older server).
-  request_id: string | null;
-};
-
 export type HealthResponse = {
   status: string;
   model_loaded: boolean;
@@ -38,19 +20,7 @@ export type HealthOutcome = {
   roundTripMs: number;
 };
 
-export type ClientResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; failure: OffloadFailure };
-
-export type ClassifyOutcome = {
-  response: ClassifyResponse;
-  // Phone-measured total round trip; includes transfer, server overhead and server compute.
-  roundTripMs: number;
-  // The server's own compute; roundTripMs minus this is transfer plus server overhead, not transfer alone.
-  serverComputeMs: number;
-  // Lets a scan record point back at the server's classify row.
-  requestId: string | null;
-};
+export type ClientResult<T> = { ok: true; value: T } | { ok: false; failure: OffloadFailure };
 
 function fail<T>(failure: OffloadFailure): ClientResult<T> {
   return { ok: false, failure };
@@ -112,22 +82,6 @@ function isHealth(value: unknown): value is HealthResponse {
   return !!v && typeof v.status === 'string' && typeof v.model_loaded === 'boolean';
 }
 
-function isClassify(value: unknown): value is ClassifyResponse {
-  const v = value as Partial<ClassifyResponse> | null;
-  return (
-    !!v &&
-    typeof v.species === 'string' &&
-    typeof v.class_index === 'number' &&
-    typeof v.max_probability === 'number' &&
-    typeof v.top2_margin === 'number' &&
-    Array.isArray(v.top3) &&
-    typeof v.compute_ms === 'number' &&
-    typeof v.geometric_transform_applied === 'boolean' &&
-    // Absent counts as null so an older server that omits the key still works.
-    (v.request_id === undefined || v.request_id === null || typeof v.request_id === 'string')
-  );
-}
-
 async function parseJson(response: Response): Promise<ClientResult<unknown>> {
   try {
     return { ok: true, value: await response.json() };
@@ -152,37 +106,6 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return copy.buffer;
-}
-
-// Raw JPEG body, not multipart: the research payload figure is the image bytes alone.
-export async function classifyImage(
-  jpegBytes: Uint8Array,
-  onDispatched?: () => void,
-): Promise<ClientResult<ClassifyOutcome>> {
-  const sent = await request(
-    '/classify',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
-      body: toArrayBuffer(jpegBytes),
-    },
-    onDispatched,
-  );
-  if (!sent.ok) return sent;
-  const parsed = await parseJson(sent.value.response);
-  if (!parsed.ok) return parsed;
-  if (!isClassify(parsed.value)) {
-    return fail({ kind: 'invalid-response', message: 'Unexpected /classify response shape' });
-  }
-  return {
-    ok: true,
-    value: {
-      response: { ...parsed.value, request_id: parsed.value.request_id ?? null },
-      roundTripMs: sent.value.roundTripMs,
-      serverComputeMs: parsed.value.compute_ms,
-      requestId: parsed.value.request_id ?? null,
-    },
-  };
 }
 
 export type DetectOutcome = {
@@ -232,7 +155,7 @@ function isDetect(value: unknown): value is DetectResponse {
   );
 }
 
-// Raw JPEG body, same as classifyImage; boxes come back in original-image pixels.
+// Raw JPEG body, not multipart: the payload figure is the image bytes alone. Boxes come back in original-image pixels.
 export async function detectImage(
   jpegBytes: Uint8Array,
   onDispatched?: () => void,

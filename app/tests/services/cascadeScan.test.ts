@@ -18,7 +18,6 @@ const person = (confidence: number, box: [number, number, number, number]): Dete
 const photo: ChosenPhoto = {
   uri: 'file:///p.jpg',
   source: 'sample',
-  trueSpecies: null,
   sample: {
     file: 'a.jpg',
     imageId: 7,

@@ -73,10 +73,10 @@
 - Notes: 124 jest tests pass (17 cascadeScan).
 
 ## Task 13 — The detection app UI, and removing the bird app
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:34:44
+- Completed: 2026-12-06 20:43:23
+- Notes: 139 jest tests pass; tsc clean; expo export bundles. Extra supporting files beyond the plan: SheetFrame, FrozenFrame, StageGlyph, resultSummary.ts, usePhotoCapture, useServerSettings, useSampleUris; new dep react-native-safe-area-context. Not yet run on device.
 
 ## Task 14 — Regression test run
 - Status: not started

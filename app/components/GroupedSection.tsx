@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, metrics, type } from '../theme/tokens';
+import { metrics, type } from '../theme/tokens';
+import type { Palette } from '../theme/tokens';
+import { useTheme } from '../theme/useTheme';
 
 export interface GroupedSectionProps {
   // 13pt secondary, sentence case, 16pt from the left edge.
@@ -11,7 +14,7 @@ export interface GroupedSectionProps {
   tight?: boolean;
   // Tertiary cell background: evidence rather than a result.
   sunken?: boolean;
-  // Render children directly instead of inside the rounded white card (e.g. a segmented control).
+  // Render children directly instead of inside the rounded card (e.g. a segmented control).
   bare?: boolean;
   children: ReactNode;
 }
@@ -24,6 +27,8 @@ export default function GroupedSection({
   bare = false,
   children,
 }: GroupedSectionProps): ReactElement {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={[styles.section, tight && styles.sectionTight]}>
       {header !== undefined ? <Text style={styles.header}>{header}</Text> : null}
@@ -33,26 +38,27 @@ export default function GroupedSection({
   );
 }
 
-const styles = StyleSheet.create({
-  section: { marginBottom: metrics.sectionGap },
-  sectionTight: { marginBottom: metrics.sectionGapTight },
-  header: {
-    ...type.footnote,
-    color: colors.labelSecondary,
-    marginBottom: metrics.headerGap,
-    marginLeft: metrics.sideMargin,
-  },
-  card: {
-    backgroundColor: colors.groupedSecondary,
-    borderRadius: metrics.cardRadius,
-    marginHorizontal: metrics.sideMargin,
-    overflow: 'hidden',
-  },
-  cardSunken: { backgroundColor: colors.groupedTertiary },
-  footer: {
-    ...type.footnote,
-    color: colors.labelSecondary,
-    marginTop: metrics.headerGap,
-    marginHorizontal: metrics.sideMargin,
-  },
-});
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    section: { marginBottom: metrics.sectionGap },
+    sectionTight: { marginBottom: metrics.sectionGapTight },
+    header: {
+      ...type.footnote,
+      color: theme.labelSecondary,
+      marginBottom: metrics.headerGap,
+      marginLeft: metrics.sideMargin,
+    },
+    card: {
+      backgroundColor: theme.groupedSecondary,
+      borderRadius: metrics.cardRadius,
+      marginHorizontal: metrics.sideMargin,
+      overflow: 'hidden',
+    },
+    cardSunken: { backgroundColor: theme.groupedTertiary },
+    footer: {
+      ...type.footnote,
+      color: theme.labelSecondary,
+      marginTop: metrics.headerGap,
+      marginHorizontal: metrics.sideMargin,
+    },
+  });

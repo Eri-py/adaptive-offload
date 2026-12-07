@@ -59,3 +59,14 @@
 - `threshold` is passed in `CascadeOptions` (the hook supplies it from `detectionConfig`) so the orchestrator imports no JSON/native modules and tests pick their own threshold.
 - Budget timing uses `deps.now()` for the wall clock (phone start to answer); the decision itself uses the model-reported decode+model+postprocess. Fake clocks in tests must advance per call: only two `now()` reads happen per scan.
 - The app has no `lint` script in package.json; the gate here was `npx tsc --noEmit` and `npm test`.
+
+## Task 13 — The detection app UI, and removing the bird app
+
+- `StyleSheet.absoluteFillObject` no longer exists in RN 0.86's types; spell out `position/top/left/right/bottom` (or use `StyleSheet.absoluteFill` as a style, not spread).
+- Theme pattern: `useTheme()` returns a `Palette`; each themed component builds `createStyles(theme)` under `useMemo([theme])`. The camera chrome imports the static `cameraPalette` and never calls the hook, so it stays dark.
+- Safe-area insets need `react-native-safe-area-context` (installed with `expo install`, native, so it needs a rebuild) plus a `SafeAreaProvider` in `App.tsx`; RN's own `SafeAreaView` is deprecated and warns.
+- `phase` becomes `answered` at the answer but `outcome` (and so the route chip and the explainer) only exists once the whole scan, including any other-path run, completes. The result card shows "Finishing…" in the chip slot and disables "How did it get this?" until then. If the other-path wait ever feels long, expose `{path, reason, totalWaitMs}` from `onAnswer` in `useDetectionScan` and chip from that.
+- The estimate is judged against the budget left after the phone ran, so the skipped-server row reads "148 > 69 ms" (estimate over remaining), not the mock's "148 > 100 ms" (estimate over the whole budget).
+- Sample thumbnails come from `resolveSampleUri` for all 24 (`useSampleUris`), because `cocoSamples` keeps its `require` table private.
+- `npx expo export --platform ios` bundles cleanly (2.2 MB Hermes bytecode); it proves the JS graph resolves but says nothing about native modules, which need the device run.
+- Removing the bird app left `cascadeScan.test.ts` carrying `trueSpecies: null` in its photo fixture; it was dropped with the field.
