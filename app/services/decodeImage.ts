@@ -1,4 +1,9 @@
-import { AlphaType, ColorType, Skia } from '@shopify/react-native-skia';
+// Import only Skia's core, not the package root: the root also loads Skia's video helpers, which
+// call react-native-reanimated at load time and throw "react-native-reanimated is not installed!"
+// (it isn't, and the app doesn't need it). NativeSetup must run first: it installs the JSI
+// bindings that the core reads from global.SkiaApi.
+import '@shopify/react-native-skia/lib/module/skia/NativeSetup';
+import { AlphaType, ColorType, Skia } from '@shopify/react-native-skia/lib/module/skia';
 
 export type DecodedImage = {
   rgba: Uint8Array;
