@@ -154,7 +154,7 @@ def verify_parity(
     return report
 
 
-def _load_for_export(weights: Path) -> tuple[nn.Module, dict[int, str]]:
+def load_fused_model(weights: Path) -> tuple[nn.Module, dict[int, str]]:
     model = cast(Any, YOLO(str(weights)).model).fuse().eval()
     model.model[-1].export = True  # raw (1, 84, 8400) head output, no NMS
     names: dict[int, str] = dict(model.names)
@@ -170,7 +170,7 @@ def export(output_dir: Path, num_parity_samples: int) -> ParityReport:
     """Converts, parity-checks, then publishes the model and settings; nothing lands on failure."""
     import litert_torch  # deferred: heavy, noisy import
 
-    model, names = _load_for_export(config.PHONE_WEIGHTS_PATH)
+    model, names = load_fused_model(config.PHONE_WEIGHTS_PATH)
     class_names = [names[i] for i in range(len(names))]
     gflops = {
         config.PHONE_MODEL_NAME: _gflops(config.PHONE_WEIGHTS_PATH),

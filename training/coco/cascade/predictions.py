@@ -21,7 +21,7 @@ from PIL import Image
 from sqlalchemy import Engine
 
 from coco.cascade import config, detection_config
-from coco.cascade.export import MODEL_FILENAME, _load_for_export
+from coco.cascade.export import MODEL_FILENAME, load_fused_model
 from coco.cascade.pipeline import image_score, letterbox, postprocess, to_boxes
 from coco.cascade.split import split_images
 from coco.cascade.store import ImageRecord, write_records
@@ -101,7 +101,7 @@ def _require_inputs() -> None:
 
 
 def _server_runner() -> Runner:
-    model, _ = _load_for_export(config.SERVER_WEIGHTS_PATH)
+    model, _ = load_fused_model(config.SERVER_WEIGHTS_PATH)
     model = model.to("cuda")
 
     def run(tensor: torch.Tensor) -> torch.Tensor:
