@@ -25,10 +25,10 @@
 - Notes: evaluate/samples/fixtures run on live DB; threshold unchanged; 21 of 24 samples changed (random draw over the 2014 eligible photos), 12/12 split.
 
 ## Task 5 — `detection_scans` model and migration 0008
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:18:23
+- Completed: 2026-12-06 20:19:35
+- Notes: 4 database tests pass; migration not applied.
 
 ## Task 6 — `POST /detection-scans`
 - Status: not started

@@ -13,6 +13,7 @@ from common.models import (
     BirdPrediction,
     ClassifyRequest,
     DetectionPrediction,
+    DetectionScan,
     DetectRequest,
     FrameFeatures,
     Label,
@@ -128,6 +129,45 @@ def test_round_trips_all_tables(postgres_engine: Engine) -> None:
             total_ms=45.5,
         )
 
+        detection_scan = DetectionScan(
+            id="scan-1",
+            photo_source="sample",
+            sample_image_id=139,
+            image_width=640,
+            image_height=480,
+            payload_bytes=51200,
+            image_score=0.4,
+            threshold=0.6,
+            budget_ms=500.0,
+            phone_ms=80.0,
+            remaining_budget_ms=420.0,
+            predicted_round_trip_ms=210.0,
+            estimate_age_ms=1500.0,
+            estimate_samples=5,
+            estimate_offload_samples=3,
+            estimate_probe_samples=2,
+            probe_allowance_ms=50.0,
+            path="server",
+            reason="fits",
+            escalation_failed=False,
+            phone_prepare_ms=12.0,
+            phone_decode_ms=20.0,
+            phone_model_ms=50.0,
+            phone_postprocess_ms=10.0,
+            server_round_trip_ms=200.0,
+            server_compute_ms=40.0,
+            server_request_id="detect-1",
+            total_wait_ms=290.0,
+            budget_met=True,
+            phone_detections=2,
+            phone_found=1,
+            server_detections=3,
+            server_image_score=0.9,
+            server_found=2,
+            known_objects=3,
+            other_path_recorded=False,
+        )
+
         # No ORM `relationship()` links these two mappers, so the unit of work
         # won't infer insert order from the `run_id` FK on its own — flush the
         # parent row first. Postgres enforces this FK; SQLite (the old fixture)
@@ -144,6 +184,7 @@ def test_round_trips_all_tables(postgres_engine: Engine) -> None:
                 classify_request,
                 detection,
                 detect_request,
+                detection_scan,
             ]
         )
         session.commit()
@@ -252,3 +293,22 @@ def test_round_trips_all_tables(postgres_engine: Engine) -> None:
         assert fetched_detect_request.image_score == 0.9
         assert fetched_detect_request.compute_ms == 20.0
         assert fetched_detect_request.total_ms == 45.5
+
+        fetched_scan = session.get(DetectionScan, "scan-1")
+        assert fetched_scan is not None
+        assert fetched_scan.recorded_at is not None
+        assert fetched_scan.photo_source == "sample"
+        assert fetched_scan.sample_image_id == 139
+        assert fetched_scan.budget_ms == 500.0
+        assert fetched_scan.predicted_round_trip_ms == 210.0
+        assert fetched_scan.path == "server"
+        assert fetched_scan.reason == "fits"
+        assert fetched_scan.escalation_failed is False
+        assert fetched_scan.failure_kind is None
+        assert fetched_scan.phone_decode_ms == 20.0
+        assert fetched_scan.server_request_id == "detect-1"
+        assert fetched_scan.budget_met is True
+        assert fetched_scan.server_found == 2
+        assert fetched_scan.known_objects == 3
+        assert fetched_scan.other_path_recorded is False
+        assert fetched_scan.other_path_failure is None

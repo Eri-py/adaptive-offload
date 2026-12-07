@@ -17,3 +17,7 @@
 - Ran evaluate, samples, fixtures in order against live Postgres. `detection.json` diff is only the added `cascade.test` block (threshold untouched); `accuracy_given_up` 0.008937 matches the findings 0.0089. 2,014 of 2,476 test images are eligible; 24 samples (12/12 around the threshold, confirmed from fixture `image_score`s), min short side 293, no short-side warnings.
 - Fixtures file is about 1.9 MB (24 entries, one has zero phone detections). The fixtures step prints noisy TF/torch warnings; the useful line is the last "wrote 24 entries".
 - Samples step deletes the previous 21+ jpgs it replaces, so git shows old sample files as deleted; expected.
+
+## Task 5 — detection_scans model and migration 0008
+- A regex over the model's `mapped_column(...)` lines to generate the migration misses multi-line columns (`recorded_at`); the guard test (column-name list comparison) is what catches that, so keep it comparing names, types, nullability and PK.
+- Guard test for a single model needs no `parametrize`; copy of 0007's guard simplified accordingly. `test_models.py` round-trip also extended with a `DetectionScan` row.
