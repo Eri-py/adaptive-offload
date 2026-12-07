@@ -27,3 +27,10 @@
 - Result shape: every metric returns a dict keyed by condition plus `OVERALL` ("overall"); latency is nested `condition -> path` with `ALL_PATHS` ("all") for every path together. Empty groups are `None` (latency, accuracy, compute saved, path split); `PredictionError` is always present with `None` statistics when `n == 0`, because it still carries the unpredicted-server count.
 - `bootstrap_ci` takes a 1-D or 2-D array and a statistic over the resampled array; the accuracy ratio resamples rows of (server_found, final_found, known_objects). Tests pass `resamples=300` for speed; the default is 10_000.
 - Gate: ruff clean, mypy 9 pre-existing errors (a `to_numpy` return needed an annotated local to avoid `no-any-return`), 57 tests in `tests/analysis` pass.
+
+## Task 5 (figures, findings file and the command)
+
+- `figures.render_figures(df, metrics)` returns `{file name: Figure}` in memory; `save_figures` writes and closes them (PNG `Software` metadata set to None). `evaluate.run(engine, windows_path, out_dir, resamples=DEFAULT_RESAMPLES)` loads windows first, then reads, labels, computes, renders and builds the text, and only then writes; `main()` also validates the windows before `load_dotenv`/`get_engine`.
+- `build_report(windows, metrics, analysed, excluded)` has no generation time, so identical data gives an identical file. With `analysed == 0` it keeps the windows section and the regenerate commands and says "no data" in between.
+- Figure 1 shades the kept reasons by alpha; an unknown kept reason gets an "other" segment so bars still sum to 1. The `run` tests use `postgres_engine` and reuse `_scan` from `test_records.py` and `_full_frame` from `test_figures.py`.
+- Gate: ruff clean, mypy 9 pre-existing errors, 70 tests in `tests/analysis` pass.

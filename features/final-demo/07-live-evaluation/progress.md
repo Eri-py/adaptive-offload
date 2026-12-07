@@ -25,10 +25,10 @@
 - Notes: 57 tests in tests/analysis pass (13 new); ruff clean; mypy 9 pre-existing. API: analysis.live.metrics.compute_metrics -> LiveMetrics.
 
 ## Task 5 — Figures, findings file and the command
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:21:07
+- Completed: 2026-12-06 23:23:30
+- Notes: 70 tests in tests/analysis pass (13 new); ruff clean; mypy 9 pre-existing. run(engine, windows_path, out_dir, resamples).
 
 ## Task 6 — Integration test for the live command
 - Status: not started
