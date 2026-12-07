@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import type { CocoSample } from './cocoSamples';
 
 export type PhotoSource = 'camera' | 'library' | 'sample';
 
@@ -12,6 +13,9 @@ export interface ChosenPhoto {
   // Local file URI, directly usable by expo-image-manipulator.
   uri: string;
   source: PhotoSource;
+  // Ground truth for a bundled COCO sample; null for camera and library photos.
+  sample: CocoSample | null;
+  // Bridge for the bird code only; task 13 deletes it with TrueSpecies.
   trueSpecies: TrueSpecies | null;
 }
 
@@ -55,7 +59,7 @@ async function pick(
     if (asset == null) {
       return { kind: 'error', message: 'The picker returned no photo' };
     }
-    return { kind: 'picked', photo: { uri: asset.uri, source, trueSpecies: null } };
+    return { kind: 'picked', photo: { uri: asset.uri, source, sample: null, trueSpecies: null } };
   } catch (err) {
     return { kind: 'error', message: err instanceof Error ? err.message : String(err) };
   }

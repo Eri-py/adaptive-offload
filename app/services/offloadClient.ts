@@ -1,3 +1,4 @@
+import type { Detection } from './postprocess';
 import { readServerUrl } from './serverConfig';
 
 // Generous: a slow first request over the relay must not look like an outage.
@@ -177,6 +178,89 @@ export async function classifyImage(
     ok: true,
     value: {
       response: { ...parsed.value, request_id: parsed.value.request_id ?? null },
+      roundTripMs: sent.value.roundTripMs,
+      serverComputeMs: parsed.value.compute_ms,
+      requestId: parsed.value.request_id ?? null,
+    },
+  };
+}
+
+export type DetectOutcome = {
+  detections: Detection[];
+  // Phone-measured round trip, same definition as ClassifyOutcome.roundTripMs.
+  roundTripMs: number;
+  serverComputeMs: number;
+  requestId: string | null;
+};
+
+type DetectedObjectWire = {
+  class_index: number;
+  class_name: string;
+  confidence: number;
+  box: [number, number, number, number];
+};
+
+type DetectResponse = {
+  detections: DetectedObjectWire[];
+  image_score: number;
+  compute_ms: number;
+  request_id?: string | null;
+};
+
+function isDetectedObject(value: unknown): value is DetectedObjectWire {
+  const v = value as Partial<DetectedObjectWire> | null;
+  return (
+    !!v &&
+    typeof v.class_index === 'number' &&
+    typeof v.class_name === 'string' &&
+    typeof v.confidence === 'number' &&
+    Array.isArray(v.box) &&
+    v.box.length === 4 &&
+    v.box.every((n) => typeof n === 'number')
+  );
+}
+
+function isDetect(value: unknown): value is DetectResponse {
+  const v = value as Partial<DetectResponse> | null;
+  return (
+    !!v &&
+    Array.isArray(v.detections) &&
+    v.detections.every(isDetectedObject) &&
+    typeof v.image_score === 'number' &&
+    typeof v.compute_ms === 'number' &&
+    (v.request_id === undefined || v.request_id === null || typeof v.request_id === 'string')
+  );
+}
+
+// Raw JPEG body, same as classifyImage; boxes come back in original-image pixels.
+export async function detectImage(
+  jpegBytes: Uint8Array,
+  onDispatched?: () => void,
+): Promise<ClientResult<DetectOutcome>> {
+  const sent = await request(
+    '/detect',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: toArrayBuffer(jpegBytes),
+    },
+    onDispatched,
+  );
+  if (!sent.ok) return sent;
+  const parsed = await parseJson(sent.value.response);
+  if (!parsed.ok) return parsed;
+  if (!isDetect(parsed.value)) {
+    return fail({ kind: 'invalid-response', message: 'Unexpected /detect response shape' });
+  }
+  return {
+    ok: true,
+    value: {
+      detections: parsed.value.detections.map((d) => ({
+        classIndex: d.class_index,
+        className: d.class_name,
+        confidence: d.confidence,
+        box: d.box,
+      })),
       roundTripMs: sent.value.roundTripMs,
       serverComputeMs: parsed.value.compute_ms,
       requestId: parsed.value.request_id ?? null,

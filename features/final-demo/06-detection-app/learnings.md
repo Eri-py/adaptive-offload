@@ -43,3 +43,11 @@
 - "Server call avoided" = path is not `server` and reason is not `server_failed` (a failed escalation did ask the server). Compute saved, GFLOPs avoided, photos not uploaded and round-trips skipped all use that set; the compute median pools every measured server run (escalation and other-path).
 - `other_path_recorded` is true only when a server run with role `other_path` exists; a failed other-path run sets `other_path_failure` with `server: null`.
 - `missed` reports `{objects, known, samples}`; the footnote's total scan count is `scanCount`.
+
+## Task 11 — Native phone path and sources
+- Installed expo-camera ~57.0.6 and @shopify/react-native-skia 2.6.2 (`expo install` is slow, ~3 min). expo-camera's plugin supports `recordAudioAndroid: false`.
+- Skia `image.readPixels(0, 0, {width, height, colorType: RGBA_8888, alphaType: Unpremul})` typechecks and returns `Uint8Array | Float32Array | null`; `decodeImage` rejects anything but Uint8Array.
+- `cocoSamples` asserts at module load that every samples.json entry has a require'd module; it throws listing the missing files.
+- Bridge for task 13: `ChosenPhoto` keeps `trueSpecies` (and `TrueSpecies`) next to the new `sample`; `samples.ts` and `pickFromLibrary` pass `sample: null`. Delete `trueSpecies` with the bird code. `pickFromCamera`, `classifyImage` and the expo-image-picker `cameraPermission` string also remain until task 13.
+- App has no `lint` script; the gate is `npx tsc --noEmit` and `npm test`.
+- Native modules (Skia, tflite, ImageManipulator) are untested here; the device run is the check.

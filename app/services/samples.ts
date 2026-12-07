@@ -53,7 +53,7 @@ export async function loadSample(sample: BundledSample): Promise<PhotoOutcome> {
     }
     return {
       kind: 'picked',
-      photo: { uri: asset.localUri, source: 'sample', trueSpecies: sample.trueSpecies },
+      photo: { uri: asset.localUri, source: 'sample', sample: null, trueSpecies: sample.trueSpecies },
     };
   } catch (err) {
     return { kind: 'error', message: err instanceof Error ? err.message : String(err) };

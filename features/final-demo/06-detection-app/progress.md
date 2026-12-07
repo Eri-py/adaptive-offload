@@ -61,10 +61,10 @@
 - Notes: 107 jest tests pass.
 
 ## Task 11 — Native phone path and sources
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:26:22
+- Completed: 2026-12-06 20:32:28
+- Notes: tsc clean, 107 tests pass; native code not yet run on device. Bridge: ChosenPhoto keeps trueSpecies and services/samples.ts passes sample:null until task 13.
 
 ## Task 12 — Scan orchestration and its integration test
 - Status: not started
