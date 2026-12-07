@@ -1,0 +1,49 @@
+# Progress — Live Evaluation and Report Figures
+
+## Task 1 — Restore the bird experiment into `training/analysis/birds/`
+- Status: completed
+- Started: 2026-12-06 23:15:22
+- Completed: 2026-12-06 23:16:48
+- Notes: 34 tests pass; ruff clean; mypy 9 pre-existing. RECORD_COMMAND still names the removed birds.evaluation.predictions (left unchanged; revisit in docs task).
+
+## Task 2 — 36-cell verdict grid
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 3 — Time windows
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 4 — Records and metrics
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 5 — Figures, findings file and the command
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 6 — Integration test for the live command
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 7 — Docs
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 8 — Regression test run
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
