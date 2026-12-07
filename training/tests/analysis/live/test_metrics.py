@@ -201,6 +201,21 @@ def test_accuracy_cost_uses_server_final_only_for_server_path() -> None:
     assert lte.accuracy_given_up == 0.0
 
 
+def test_accuracy_cost_counts_samples_without_the_other_path() -> None:
+    df = _frame()
+    toggle_off = _scan("wifi", "phone", "confident", phone_found=2, known_objects=5)
+    df = pd.concat([df, pd.DataFrame([toggle_off])], ignore_index=True)
+
+    cost = compute_metrics(df, resamples=RESAMPLES).accuracy_cost
+
+    wifi, lte, overall = cost["wifi"], cost["lte"], cost[OVERALL]
+    assert wifi is not None and lte is not None and overall is not None
+    assert wifi.without_other_path == 1  # the failed-server camera scan is not one
+    assert lte.without_other_path == 0
+    assert overall.without_other_path == 1
+    assert overall.n == 5  # the toggle-off scan is not usable
+
+
 def test_accuracy_cost_without_ground_truth_is_none() -> None:
     df = pd.DataFrame([_scan("wifi", "phone", "confident", photo_source="camera")])
     assert compute_metrics(df, resamples=RESAMPLES).accuracy_cost["wifi"] is None
@@ -211,22 +226,41 @@ def test_compute_saved() -> None:
 
     overall = saved[OVERALL]
     assert overall is not None
-    assert overall.avoided_calls == 1
-    assert overall.avoided_share == pytest.approx(1 / 6)
+    # Avoided: the phone scan, over_budget and no_estimate; server_failed did call.
+    assert overall.avoided_calls == 3
+    assert overall.avoided_share == pytest.approx(3 / 6)
     assert overall.median_server_compute_ms == 35.0  # 20, 30, 40, 50
-    assert overall.gpu_saved_ms == 35.0
-    assert overall.uploads_saved_bytes == 1000
+    assert overall.compute_n == 4
+    assert overall.gpu_saved_ms == 105.0
+    assert overall.uploads_saved_bytes == 3500  # 1000 + 1500 + 1000
 
+    # Every row uses the session median.
     wifi = saved["wifi"]
     assert wifi is not None
-    assert wifi.median_server_compute_ms == 30.0
-    assert wifi.avoided_share == pytest.approx(0.25)
+    assert wifi.median_server_compute_ms == 35.0
+    assert wifi.avoided_calls == 2
+    assert wifi.avoided_share == pytest.approx(0.5)
+    assert wifi.gpu_saved_ms == 70.0
 
     lte = saved["lte"]
     assert lte is not None
-    assert lte.avoided_calls == 0
-    assert lte.gpu_saved_ms == 0.0
-    assert lte.uploads_saved_bytes == 0
+    assert lte.avoided_calls == 1
+    assert lte.gpu_saved_ms == 35.0
+    assert lte.uploads_saved_bytes == 1000
+
+
+def test_compute_saved_uses_session_median_for_a_condition_without_compute() -> None:
+    df = pd.DataFrame(
+        [
+            _scan("wifi", "server", "fits", server_compute_ms=40.0),
+            _scan("lte", "phone", "confident"),
+        ]
+    )
+    lte = compute_metrics(df, resamples=RESAMPLES).compute_saved["lte"]
+    assert lte is not None
+    assert lte.median_server_compute_ms == 40.0
+    assert lte.compute_n == 1
+    assert lte.gpu_saved_ms == 40.0
 
 
 def test_compute_saved_without_server_compute_has_no_gpu_figure() -> None:
@@ -294,3 +328,29 @@ def test_metric_intervals_contain_their_estimates() -> None:
     error = metrics.prediction_error[OVERALL]
     assert error.median_ci is not None and error.median_ms is not None
     assert error.median_ci.low <= error.median_ms <= error.median_ci.high
+
+
+def test_listed_conditions_give_empty_windows_a_row_in_file_order() -> None:
+    df = _frame()
+    df = df[df["condition"] == "lte"]
+
+    metrics = compute_metrics(df, resamples=RESAMPLES, conditions=["wifi", "lte", "5g"])
+
+    assert metrics.conditions == ("wifi", "lte", "5g")
+    assert metrics.path_split["wifi"] is None
+    assert metrics.latency["5g"][ALL_PATHS] is None
+    assert metrics.accuracy_cost["wifi"] is None
+    assert metrics.compute_saved["5g"] is None
+    assert metrics.prediction_error["wifi"].n == 0
+
+
+def test_intervals_are_the_same_for_the_same_rows_once_sorted() -> None:
+    df = _frame().assign(order=range(6))
+    shuffled = df.sample(frac=1, random_state=3)
+
+    first = compute_metrics(df, resamples=RESAMPLES).compute_saved[OVERALL]
+    second = compute_metrics(shuffled.sort_values("order"), resamples=RESAMPLES).compute_saved[
+        OVERALL
+    ]
+
+    assert first == second

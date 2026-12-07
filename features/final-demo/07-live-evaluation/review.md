@@ -114,7 +114,7 @@ None.
   section text that samples must be scanned with the toggle on. A non-zero
   count then flags the bias. Add a metrics test with one toggle-off phone
   sample.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### S2 — Row order from the database is unspecified, so intervals and condition order may drift
 
@@ -130,7 +130,7 @@ None.
 - **Fix:** Add `.order_by(DetectionScan.recorded_at, DetectionScan.id)` in
   `read_scans`. Add a metrics test that shuffles the frame and gets the same
   interval after sorting.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### S3 — A window with no scans disappears from the result tables and figures
 
@@ -143,7 +143,7 @@ None.
   them for `conditions` and `_groups`. Empty groups then flow through the
   existing `None` / "no data" paths. This also gives a stable condition order
   (see S2).
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### S4 — Compute-saved definition is narrower than the spec wording, and undocumented
 
@@ -161,7 +161,7 @@ None.
   non-`server_failed` phone_kept scans as avoided, or keep the plan's
   definition. If you keep it, add one sentence under "Server work saved" saying
   that avoided calls are confident phone answers only.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### S5 — `RECORD_COMMAND` error text points at a removed command
 
@@ -173,7 +173,7 @@ None.
   are recorded by the removed bird code (git `52c0cb4~1`), see
   findings/birds.md". The test at `test_budget_experiment.py:288` asserts the
   constant by name, so it follows automatically.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S5 and N1: bird error text and grid legend"
 
 ## Nitpicks
 
@@ -185,7 +185,7 @@ None.
   verdicts where the text says one.
 - **Fix:** Change the `CASCADE_WORSE` value to `"not useful (cascade worse)"`
   and the `NOT_USEFUL` value to `"not useful"`. Keep the three colours.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S5 and N1: bird error text and grid legend"
 
 #### N2 — Round-trip figure drops an empty condition without a note
 
@@ -194,7 +194,7 @@ None.
   is missing from the legend. The other figures mark these groups "no data".
 - **Fix:** Add a legend-only entry such as `"<condition>: no data"` for each
   skipped condition.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### N3 — Median server compute has no sample count
 
@@ -204,7 +204,7 @@ None.
   without the number of scans that had `server_compute_ms`.
 - **Fix:** Add a `compute_n` field to `ComputeSaved` and render it as
   `"x.x ms (n=k)"`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### N4 — `run` tests live in the report test module
 
@@ -213,7 +213,7 @@ None.
   `test_evaluate.py`. The guidelines say tests mirror their source module.
 - **Fix:** Move them into `test_evaluate.py`, or drop the ones it already
   covers.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 #### N5 — A window labelled "overall" collides with the overall key
 
@@ -223,7 +223,7 @@ None.
   `metrics._groups`.
 - **Fix:** Add an empty label or `"overall"` to the per-row problems in
   `load_windows`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S4 and N2–N5: live evaluation review fixes"
 
 ## Tests
 

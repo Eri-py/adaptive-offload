@@ -35,7 +35,7 @@ def run(
     """Label, compute and render everything, then write the PNGs and the findings file."""
     windows = load_windows(windows_path)
     labelled, excluded = label_scans(read_scans(engine), windows)
-    metrics = compute_metrics(labelled, resamples=resamples)
+    metrics = compute_metrics(labelled, resamples=resamples, conditions=[w.label for w in windows])
     figures = render_figures(labelled, metrics)
     text = build_report(windows, metrics, analysed=len(labelled), excluded=excluded)
     save_figures(figures, out_dir)

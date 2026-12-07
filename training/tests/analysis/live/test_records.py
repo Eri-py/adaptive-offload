@@ -73,3 +73,16 @@ def test_read_scans_of_an_empty_table_has_every_column(postgres_engine: Engine) 
 
     assert df.empty
     assert "recorded_at" in df.columns
+
+
+def test_read_scans_orders_by_recorded_at_then_id(postgres_engine: Engine) -> None:
+    late = datetime(2026, 12, 7, 20, tzinfo=UTC)
+    early = datetime(2026, 12, 7, 19, tzinfo=UTC)
+    with Session(postgres_engine) as session:
+        session.add_all([_scan(late), _scan(early), _scan(early)])
+        session.commit()
+
+    frame = read_scans(postgres_engine)
+
+    assert list(frame["recorded_at"]) == [early, early, late]
+    assert list(frame["id"][:2]) == sorted(frame["id"][:2])

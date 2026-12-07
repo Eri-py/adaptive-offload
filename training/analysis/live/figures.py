@@ -217,12 +217,13 @@ def _round_trip_figure(df: pd.DataFrame, metrics: LiveMetrics) -> Figure:
     top = 0.0
     for index, condition in enumerate(metrics.conditions):
         group = both[both["condition"] == condition]
+        colour = CONDITION_COLOURS[index % len(CONDITION_COLOURS)]
         if len(group) == 0:
+            ax.scatter([], [], color=colour, label=f"{condition}: {NO_DATA}")
             continue
         predicted = pd.to_numeric(group["predicted_round_trip_ms"]).to_numpy(dtype=np.float64)
         measured = pd.to_numeric(group["server_round_trip_ms"]).to_numpy(dtype=np.float64)
         top = max(top, float(predicted.max()), float(measured.max()))
-        colour = CONDITION_COLOURS[index % len(CONDITION_COLOURS)]
         ax.scatter(predicted, measured, s=16, color=colour, label=condition)
     ax.plot([0, top], [0, top], color="gray", linestyle="--", label="y = x")
     ax.set_xlabel("predicted round trip (ms)")

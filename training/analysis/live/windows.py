@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from analysis.live.metrics import OVERALL
+
 HEADER = ["label", "start", "end"]
 CONDITION_COLUMN = "condition"
 RECORDED_AT_COLUMN = "recorded_at"
@@ -42,6 +44,9 @@ def load_windows(path: Path) -> list[Window]:
     problems: list[str] = []
     for number, row in enumerate(rows, start=1):
         label = (row["label"] or "").strip()
+        if label in ("", OVERALL):
+            problems.append(f"row {number}: label must not be empty or '{OVERALL}'")
+            continue
         try:
             start = _parse_time(row["start"] or "")
             end = _parse_time(row["end"] or "")

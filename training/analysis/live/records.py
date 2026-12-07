@@ -6,6 +6,10 @@ from sqlalchemy import Engine, select
 
 
 def read_scans(engine: Engine) -> pd.DataFrame:
-    """Return every `DetectionScan` row, one column per model field."""
+    """Return every `DetectionScan` row, one column per model field, oldest first.
+
+    The explicit order keeps bootstrap intervals reproducible (they resample by index).
+    """
     with engine.connect() as connection:
-        return pd.read_sql(select(DetectionScan), connection)
+        query = select(DetectionScan).order_by(DetectionScan.recorded_at, DetectionScan.id)
+        return pd.read_sql(query, connection)

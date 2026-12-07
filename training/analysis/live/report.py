@@ -18,6 +18,7 @@ from analysis.live.metrics import (
     OVERALL,
     PATHS,
     STAGE_COLUMNS,
+    ComputeSaved,
     Interval,
     LiveMetrics,
 )
@@ -154,7 +155,7 @@ def _accuracy_section(metrics: LiveMetrics) -> list[str]:
     for group in [*metrics.conditions, OVERALL]:
         cost = metrics.accuracy_cost[group]
         if cost is None:
-            rows.append([group, "0", *[NO_DATA] * 5])
+            rows.append([group, "0", *[NO_DATA] * 5, "0"])
             continue
         rows.append(
             [
@@ -165,13 +166,17 @@ def _accuracy_section(metrics: LiveMetrics) -> list[str]:
                 f"{cost.final_found} of {cost.known_objects}",
                 _pct(cost.accuracy_given_up),
                 _interval(cost.accuracy_given_up_ci, "%"),
+                str(cost.without_other_path),
             ]
         )
     return [
         "## Accuracy cost",
         "",
         "Sample scans with ground truth for both runs. Accuracy given up is "
-        "(server found - final found) / known objects.",
+        "(server found - final found) / known objects. Samples must be scanned with "
+        '"also run the other path" on; "samples without the other path" counts sample '
+        "scans answered on the phone with no server run, and a non-zero count means "
+        "accuracy given up is biased low.",
         "",
         *_table(
             [
@@ -182,6 +187,7 @@ def _accuracy_section(metrics: LiveMetrics) -> list[str]:
                 "final found",
                 "accuracy given up",
                 "interval",
+                "samples without the other path",
             ],
             rows,
         ),
@@ -189,6 +195,12 @@ def _accuracy_section(metrics: LiveMetrics) -> list[str]:
         f"![Accuracy cost]({ACCURACY_FILE})",
         "",
     ]
+
+
+def _median_compute(saved: ComputeSaved) -> str:
+    if saved.median_server_compute_ms is None:
+        return NO_DATA
+    return f"{saved.median_server_compute_ms:.1f} ms (n={saved.compute_n})"
 
 
 def _compute_section(metrics: LiveMetrics) -> list[str]:
@@ -204,13 +216,19 @@ def _compute_section(metrics: LiveMetrics) -> list[str]:
                 str(saved.n),
                 f"{saved.avoided_calls} ({_pct(saved.avoided_share)})",
                 _interval(saved.avoided_share_ci, "%"),
-                _ms(saved.median_server_compute_ms),
+                _median_compute(saved),
                 _ms(saved.gpu_saved_ms),
                 f"{saved.uploads_saved_bytes} bytes",
             ]
         )
     return [
         "## Server work saved",
+        "",
+        "Avoided = every scan whose answer came from the phone without a server call by "
+        "the cascade (path phone, or phone_kept for over_budget and no_estimate; "
+        "server_failed did call the server). Counterfactual other-path runs do not count "
+        "as cascade calls. Median server compute is the session median over all "
+        "analysed scans, used for every row.",
         "",
         *_table(
             [

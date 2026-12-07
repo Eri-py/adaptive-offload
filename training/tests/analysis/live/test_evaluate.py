@@ -207,3 +207,23 @@ def test_run_on_an_empty_table_writes_no_data_findings(
     assert "Analysed scans: 0. Excluded scans (recorded outside every window): 0." in text
     for name in FIGURE_FILES:
         assert (tmp_path / name).exists()
+
+
+def test_a_window_without_scans_still_has_a_no_data_row(
+    postgres_engine: Engine, tmp_path: Path
+) -> None:
+    windows = tmp_path / "windows.csv"
+    windows.write_text(
+        "label,start,end\n"
+        "wifi,2026-12-07T19:00:00+00:00,2026-12-07T20:00:00+00:00\n"
+        "idle,2026-12-07T22:00:00+00:00,2026-12-07T23:00:00+00:00\n"
+    )
+    _insert_scans(postgres_engine)
+
+    run(postgres_engine, windows, tmp_path, resamples=RESAMPLES)
+
+    text = (tmp_path / REPORT_FILE).read_text()
+    for heading in ("Path split", "Accuracy cost", "Server work saved"):
+        rows = _section(text, heading).splitlines()
+        idle = next(line for line in rows if line.startswith("| idle |"))
+        assert "no data" in idle

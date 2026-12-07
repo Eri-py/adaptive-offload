@@ -42,3 +42,9 @@
 
 ## Task 7 — docs
 - `findings/birds.md` repeats code blocks (`python -m birds.evaluation.predictions` appears twice). The first edit sliced between non-unique anchors and deleted ~180 lines; it was reverted to HEAD with the user's OK and the edits redone, each matched on a string that occurs exactly once (count asserted).
+
+## applyReview
+- `compute_metrics` and every live metric take an optional `conditions` list; `evaluate` passes the window labels in file order, so a window with no scans flows through the "no data" paths and condition order is stable. `read_scans` orders by `recorded_at, id`, so bootstrap intervals don't depend on Postgres heap order.
+- Accuracy cost returns n=0 (not None) when a condition has only toggle-off samples, so its "samples without the other path" count isn't lost.
+- Hand-built test frames need `server_compute_ms` assigned for any report test of the median's "n=" text.
+- `RECORD_COMMAND` in `analysis/birds` is now a sentence pointing at findings/birds.md, not a command; don't wrap it in "Run ... first".

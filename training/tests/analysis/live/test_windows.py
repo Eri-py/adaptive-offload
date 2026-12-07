@@ -62,3 +62,15 @@ def test_errors_name_every_bad_row(tmp_path: Path) -> None:
     assert "row 2 (dup): overlaps row 1 (wifi)" in message
     assert "row 3 (rev): ends at or before its start" in message
     assert "row 4 (naive)" in message
+
+
+def test_empty_or_overall_labels_are_rejected(tmp_path: Path) -> None:
+    body = (
+        ",2026-12-07T14:00:00-05:00,2026-12-07T14:10:00-05:00\n"
+        "overall,2026-12-07T14:10:00-05:00,2026-12-07T14:20:00-05:00\n"
+    )
+    with pytest.raises(ValueError) as error:
+        load_windows(_write(tmp_path, body))
+    message = str(error.value)
+    assert "row 1: label must not be empty or 'overall'" in message
+    assert "row 2: label must not be empty or 'overall'" in message

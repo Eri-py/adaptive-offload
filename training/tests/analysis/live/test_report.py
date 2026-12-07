@@ -1,20 +1,14 @@
-"""Tests for the findings text and the `run` command."""
+"""Tests for the findings text."""
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
-import pytest
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session
 
-from analysis.live.evaluate import REPORT_FILE, run
 from analysis.live.figures import FIGURE_FILES
 from analysis.live.metrics import compute_metrics
 from analysis.live.report import build_report
 from analysis.live.windows import Window
 from tests.analysis.live.test_figures import _full_frame
-from tests.analysis.live.test_records import _scan as _db_scan
 
 RESAMPLES = 100
 WINDOWS = [
@@ -76,55 +70,14 @@ def test_report_with_no_scans_says_no_data() -> None:
     assert "Analysed scans: 0. Excluded scans (recorded outside every window): 3." in text
 
 
-def _write_windows(path: Path) -> None:
-    path.write_text(
-        "label,start,end\n"
-        "wifi,2026-12-07T19:00:00+00:00,2026-12-07T20:00:00+00:00\n"
-        "lte,2026-12-07T20:00:00+00:00,2026-12-07T21:00:00+00:00\n"
-    )
+def test_report_states_definitions_and_sample_counts() -> None:
+    text = _report(_full_frame().assign(server_compute_ms=40.0))
+
+    assert "Samples must be scanned with" in text
+    assert "samples without the other path" in text
+    assert "Avoided = every scan whose answer came from the phone" in text
+    assert "40.0 ms (n=5)" in _section_after(text, "## Server work saved")
 
 
-def test_run_with_no_scans_writes_a_no_data_findings_file(
-    postgres_engine: Engine, tmp_path: Path
-) -> None:
-    windows = tmp_path / "windows.csv"
-    _write_windows(windows)
-    out_dir = tmp_path / "out"
-
-    run(postgres_engine, windows, out_dir, resamples=RESAMPLES)
-
-    assert "no data" in (out_dir / REPORT_FILE).read_text()
-    for name in FIGURE_FILES:
-        assert (out_dir / name).exists()
-
-
-def test_run_labels_scans_and_counts_excluded(postgres_engine: Engine, tmp_path: Path) -> None:
-    windows = tmp_path / "windows.csv"
-    _write_windows(windows)
-    with Session(postgres_engine) as session:
-        session.add_all(
-            [
-                _db_scan(datetime(2026, 12, 7, 19, 30, tzinfo=UTC)),
-                _db_scan(datetime(2026, 12, 7, 20, 30, tzinfo=UTC)),
-                _db_scan(datetime(2026, 12, 7, 22, 0, tzinfo=UTC)),
-            ]
-        )
-        session.commit()
-
-    run(postgres_engine, windows, tmp_path, resamples=RESAMPLES)
-
-    text = (tmp_path / REPORT_FILE).read_text()
-    assert "Analysed scans: 2. Excluded scans (recorded outside every window): 1." in text
-
-
-def test_run_stops_on_a_bad_windows_file_before_writing(
-    postgres_engine: Engine, tmp_path: Path
-) -> None:
-    windows = tmp_path / "windows.csv"
-    windows.write_text("label,start,end\nwifi,not-a-time,2026-12-07T20:00:00+00:00\n")
-    out_dir = tmp_path / "out"
-
-    with pytest.raises(ValueError, match="bad time"):
-        run(postgres_engine, windows, out_dir, resamples=RESAMPLES)
-
-    assert not out_dir.exists()
+def _section_after(text: str, heading: str) -> str:
+    return text.partition(heading)[2].split("\n## ", 1)[0]

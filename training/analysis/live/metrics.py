@@ -5,7 +5,7 @@ with a `condition` column). Results are keyed by condition, plus `OVERALL` for
 all rows. A group with no data gives `None`, never 0.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -65,10 +65,17 @@ def _num(df: pd.DataFrame, column: str) -> Floats:
     return values
 
 
-def _groups(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def _condition_order(df: pd.DataFrame, conditions: Sequence[str] | None) -> tuple[str, ...]:
+    """`conditions` without repeats, or the frame's conditions in order of first appearance."""
+    listed = df["condition"].drop_duplicates() if conditions is None else conditions
+    return tuple(dict.fromkeys(str(c) for c in listed))
+
+
+def _groups(df: pd.DataFrame, conditions: Sequence[str] | None = None) -> dict[str, pd.DataFrame]:
+    """`OVERALL` plus one group per condition; a listed condition with no scans is empty."""
     groups = {OVERALL: df}
-    for condition in df["condition"].drop_duplicates():
-        groups[str(condition)] = df[df["condition"] == condition]
+    for condition in _condition_order(df, conditions):
+        groups[condition] = df[df["condition"] == condition]
     return groups
 
 
@@ -93,10 +100,12 @@ class PathSplit:
     kept_by_reason: dict[str, int]
 
 
-def path_split(df: pd.DataFrame) -> dict[str, PathSplit | None]:
+def path_split(
+    df: pd.DataFrame, conditions: Sequence[str] | None = None
+) -> dict[str, PathSplit | None]:
     """Path counts and shares, with `phone_kept` split by why it stayed on the phone."""
     result: dict[str, PathSplit | None] = {}
-    for key, group in _groups(df).items():
+    for key, group in _groups(df, conditions).items():
         n = len(group)
         if n == 0:
             result[key] = None
@@ -156,11 +165,14 @@ def _latency_stats(group: pd.DataFrame, seed: int, resamples: int) -> LatencySta
 
 
 def latency(
-    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+    df: pd.DataFrame,
+    seed: int = 0,
+    resamples: int = DEFAULT_RESAMPLES,
+    conditions: Sequence[str] | None = None,
 ) -> dict[str, dict[str, LatencyStats | None]]:
     """Latency per condition then path (`ALL_PATHS` for every path together)."""
     result: dict[str, dict[str, LatencyStats | None]] = {}
-    for key, group in _groups(df).items():
+    for key, group in _groups(df, conditions).items():
         by_path = {ALL_PATHS: _latency_stats(group, seed, resamples)}
         for path in PATHS:
             by_path[path] = _latency_stats(group[group["path"] == path], seed, resamples)
@@ -182,6 +194,7 @@ class AccuracyCost:
     known_objects: int
     accuracy_given_up: float | None
     accuracy_given_up_ci: Interval | None
+    without_other_path: int
 
 
 def _accuracy_given_up(rows: Floats) -> float:
@@ -193,18 +206,34 @@ def _accuracy_given_up(rows: Floats) -> float:
 
 
 def accuracy_cost(
-    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+    df: pd.DataFrame,
+    seed: int = 0,
+    resamples: int = DEFAULT_RESAMPLES,
+    conditions: Sequence[str] | None = None,
 ) -> dict[str, AccuracyCost | None]:
-    """Accuracy given up = (sum server_found - sum final_found) / sum known_objects."""
+    """Accuracy given up = (sum server_found - sum final_found) / sum known_objects.
+
+    Only scans taken with "also run the other path" on can be used, since a server-path
+    scan always has a phone run. `without_other_path` counts sample scans answered on
+    the phone with no server run (other than a failed one): a non-zero count means the
+    toggle was off for some samples, which biases the usable set toward server scans.
+    """
     result: dict[str, AccuracyCost | None] = {}
-    for key, group in _groups(df).items():
+    for key, group in _groups(df, conditions).items():
         usable = group[
             (group["photo_source"] == "sample")
             & group["phone_found"].notna()
             & group["server_found"].notna()
             & group["known_objects"].notna()
         ]
-        if len(usable) == 0:
+        samples = group[group["photo_source"] == "sample"]
+        missing_server = samples[
+            samples["path"].isin(("phone", "phone_kept"))
+            & samples["server_found"].isna()
+            & (samples["reason"] != "server_failed")
+        ]
+        without_other_path = len(missing_server)
+        if len(usable) == 0 and without_other_path == 0:
             result[key] = None
             continue
         phone = _num(usable, "phone_found")
@@ -221,6 +250,7 @@ def accuracy_cost(
             known_objects=known_total,
             accuracy_given_up=_accuracy_given_up(rows) if known_total else None,
             accuracy_given_up_ci=bootstrap_ci(rows, _accuracy_given_up, seed, resamples),
+            without_other_path=without_other_path,
         )
     return result
 
@@ -230,30 +260,46 @@ def accuracy_cost(
 
 @dataclass(frozen=True)
 class ComputeSaved:
-    """Server work avoided by answering on the phone."""
+    """Server work avoided by answering on the phone.
+
+    The median server compute is the session median (over `compute_n` scans), shared
+    by every row.
+    """
 
     n: int
     avoided_calls: int
     avoided_share: float
     avoided_share_ci: Interval | None
     median_server_compute_ms: float | None
+    compute_n: int
     gpu_saved_ms: float | None
     uploads_saved_bytes: int
 
 
 def compute_saved(
-    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+    df: pd.DataFrame,
+    seed: int = 0,
+    resamples: int = DEFAULT_RESAMPLES,
+    conditions: Sequence[str] | None = None,
 ) -> dict[str, ComputeSaved | None]:
-    """Avoided calls are scans with `path == 'phone'`."""
+    """Avoided calls are scans the cascade answered on the phone without calling the server.
+
+    That is `path == 'phone'` plus `phone_kept` scans whose reason is not `server_failed`
+    (over_budget and no_estimate never called; server_failed did). Counterfactual
+    other-path runs are not cascade calls.
+    """
+    compute = _num(df, "server_compute_ms")
+    compute = compute[~np.isnan(compute)]
+    median = _median(compute) if compute.size else None
     result: dict[str, ComputeSaved | None] = {}
-    for key, group in _groups(df).items():
+    for key, group in _groups(df, conditions).items():
         if len(group) == 0:
             result[key] = None
             continue
-        avoided = (group["path"] == "phone").to_numpy()
-        compute = _num(group, "server_compute_ms")
-        compute = compute[~np.isnan(compute)]
-        median = _median(compute) if compute.size else None
+        avoided = (
+            (group["path"] == "phone")
+            | ((group["path"] == "phone_kept") & (group["reason"] != "server_failed"))
+        ).to_numpy()
         flags = avoided.astype(np.float64)
         result[key] = ComputeSaved(
             n=len(group),
@@ -261,6 +307,7 @@ def compute_saved(
             avoided_share=_share(flags),
             avoided_share_ci=bootstrap_ci(flags, _share, seed, resamples),
             median_server_compute_ms=median,
+            compute_n=int(compute.size),
             gpu_saved_ms=None if median is None else float(avoided.sum()) * median,
             uploads_saved_bytes=int(group.loc[avoided, "payload_bytes"].sum()),
         )
@@ -283,11 +330,14 @@ class PredictionError:
 
 
 def prediction_error(
-    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+    df: pd.DataFrame,
+    seed: int = 0,
+    resamples: int = DEFAULT_RESAMPLES,
+    conditions: Sequence[str] | None = None,
 ) -> dict[str, PredictionError]:
     """Error statistics; `n == 0` gives None statistics but still the unpredicted count."""
     result: dict[str, PredictionError] = {}
-    for key, group in _groups(df).items():
+    for key, group in _groups(df, conditions).items():
         reached = group["server_round_trip_ms"].notna()
         predicted = group["predicted_round_trip_ms"].notna()
         both = group[reached & predicted]
@@ -323,14 +373,22 @@ class LiveMetrics:
 
 
 def compute_metrics(
-    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+    df: pd.DataFrame,
+    seed: int = 0,
+    resamples: int = DEFAULT_RESAMPLES,
+    conditions: Sequence[str] | None = None,
 ) -> LiveMetrics:
-    """Compute all metrics; conditions are listed in order of first appearance."""
+    """Compute all metrics.
+
+    `conditions` (the window labels, in file order) fixes the condition list and order,
+    so a window with no scans still gets a "no data" row. Without it, conditions are
+    those present in the frame, in order of first appearance.
+    """
     return LiveMetrics(
-        conditions=tuple(str(c) for c in df["condition"].drop_duplicates()),
-        path_split=path_split(df),
-        latency=latency(df, seed, resamples),
-        accuracy_cost=accuracy_cost(df, seed, resamples),
-        compute_saved=compute_saved(df, seed, resamples),
-        prediction_error=prediction_error(df, seed, resamples),
+        conditions=_condition_order(df, conditions),
+        path_split=path_split(df, conditions),
+        latency=latency(df, seed, resamples, conditions),
+        accuracy_cost=accuracy_cost(df, seed, resamples, conditions),
+        compute_saved=compute_saved(df, seed, resamples, conditions),
+        prediction_error=prediction_error(df, seed, resamples, conditions),
     )
