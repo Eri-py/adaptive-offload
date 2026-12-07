@@ -67,3 +67,4 @@
 - `tune` prints no tolerance and `evaluate` prints no tolerance; the 0.01 tolerance and `chosen_on` are read from the `cascade` block in `detection.json`.
 - The export parity figures are not reproduced by the four commands; they come from the export step's earlier output.
 - The scoring metric is recall-only (fraction of GT boxes matched at IoU 0.5), so false positives are free.
+- Tuner candidates exclude score 0 (no-detection images must escalate); evaluate and write_cascade reject threshold <= 0.

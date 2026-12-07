@@ -53,6 +53,8 @@ class Report:
 
 def evaluate(test: pd.DataFrame, threshold: float) -> Report:
     """Score the cascade at `threshold`: answer locally when the phone score >= threshold."""
+    if threshold <= 0:
+        raise ValueError(f"cascade threshold must be > 0, got {threshold}")
     n = len(test)
     if n == 0:
         raise ValueError("no test records to evaluate")

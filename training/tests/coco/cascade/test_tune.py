@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import Engine
 
 from coco.cascade import config
+from coco.cascade.evaluate import evaluate
 from coco.cascade.store import ImageRecord, write_records
 from coco.cascade.tune import _pick, choose_threshold, load_validation
 
@@ -53,6 +54,34 @@ def test_duplicate_scores_form_one_candidate() -> None:
     # 0.3 would keep a wrong local answer, so everything below 0.8 must escalate.
     assert choice.threshold == 0.8
     assert choice.escalation_share == pytest.approx(2 / 3)
+
+
+def test_zero_score_images_always_escalate() -> None:
+    # The phone is always within tolerance, yet the no-detection images (score 0) must escalate.
+    frame = _frame([(0.0, 1.0, 1.0), (0.0, 1.0, 1.0), (0.4, 1.0, 1.0), (0.9, 1.0, 1.0)])
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    assert choice.threshold > 0
+    assert choice.escalation_share >= 0.5
+
+
+def test_all_zero_scores_escalate_everything() -> None:
+    choice = choose_threshold(_frame([(0.0, 1.0, 1.0), (0.0, 1.0, 1.0)]), tolerance=0.0)
+
+    assert choice.threshold > 0
+    assert choice.escalation_share == 1.0
+
+
+def test_evaluate_agrees_with_the_tuner() -> None:
+    frame = _frame(
+        [(0.0, 0.0, 1.0), (0.1, 0.0, 1.0), (0.2, 0.5, 1.0), (0.5, 1.0, 1.0), (0.9, 1.0, 0.5)]
+    )
+    frame.insert(0, "image_id", range(len(frame)))
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    assert evaluate(frame, choice.threshold).cascade.mean == pytest.approx(choice.cascade_accuracy)
 
 
 def test_ties_go_to_the_higher_threshold() -> None:

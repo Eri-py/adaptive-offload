@@ -44,8 +44,9 @@ class Choice:
 def choose_threshold(validation: pd.DataFrame, tolerance: float) -> Choice:
     """Pick the threshold with the lowest escalation share within `tolerance` of always-server.
 
-    Candidates are each distinct phone `image_score` plus one value just above the maximum
-    (escalate everything, which always qualifies). Ties on share go to the higher threshold.
+    Candidates are each distinct positive phone `image_score` plus one value just above the
+    maximum (escalate everything, which always qualifies). Zero is never a candidate: a result
+    with no detections always counts as unconfident. Ties on share go to the higher threshold.
     """
     n = len(validation)
     if n == 0:
@@ -61,8 +62,10 @@ def choose_threshold(validation: pd.DataFrame, tolerance: float) -> Choice:
     phone_prefix = np.concatenate(([0.0], np.cumsum(phone[order])))
 
     values, first_index = np.unique(sorted_scores, return_index=True)
-    thresholds = np.append(values, np.nextafter(values[-1], np.inf))
-    escalated = np.append(first_index, n)  # images with score < threshold
+    # A threshold of 0 would keep every no-detection image (score 0) local; those must escalate.
+    positive = values > 0
+    thresholds = np.append(values[positive], np.nextafter(values[-1], np.inf))
+    escalated = np.append(first_index[positive], n)  # images with score < threshold
     cascade_accuracy = (server_prefix[escalated] + phone_prefix[n] - phone_prefix[escalated]) / n
     server_accuracy = float(server.mean())
 

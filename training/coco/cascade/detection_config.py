@@ -77,6 +77,8 @@ def write_cascade(
     validation_auc: float,
 ) -> None:
     """Write the `cascade` block, leaving the settings untouched."""
+    if threshold <= 0:
+        raise ValueError(f"cascade threshold must be > 0, got {threshold}")
     document = _load_raw(path)
     document[_CASCADE_KEY] = {
         "threshold": threshold,

@@ -43,13 +43,18 @@ def test_policy_math_on_hand_built_frame() -> None:
 
 def test_threshold_extremes() -> None:
     everything = evaluate(_frame(), threshold=2.0)
-    nothing = evaluate(_frame(), threshold=0.0)
+    nothing = evaluate(_frame(), threshold=0.1)  # smallest score: nothing is below it
 
     assert everything.escalation_share == 1.0
     assert everything.cascade.mean == pytest.approx(everything.server.mean)
     assert everything.given_up.mean == pytest.approx(0.0)
     assert nothing.calls_avoided == 4
     assert nothing.cascade.mean == pytest.approx(nothing.local.mean)
+
+
+def test_non_positive_threshold_is_rejected() -> None:
+    with pytest.raises(ValueError, match="must be > 0"):
+        evaluate(_frame(), threshold=0.0)
 
 
 def test_repeated_calls_are_identical() -> None:
