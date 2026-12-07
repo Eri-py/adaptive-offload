@@ -23,6 +23,8 @@ class Settings:
 
     large_checkpoint: Path
     species_labels: Path
+    detection_weights: Path
+    detection_config: Path
 
 
 def load_settings() -> Settings:
@@ -41,5 +43,11 @@ def load_settings() -> Settings:
                 "BIRDS_SPECIES_LABELS",
                 str(_REPO_ROOT / "app/assets/models/cub200-species.json"),
             )
+        ),
+        detection_weights=Path(
+            os.environ.get("DETECTION_WEIGHTS", str(_REPO_ROOT / "training/models/yolov8x.pt"))
+        ),
+        detection_config=Path(
+            os.environ.get("DETECTION_CONFIG", str(_REPO_ROOT / "app/assets/models/detection.json"))
         ),
     )
