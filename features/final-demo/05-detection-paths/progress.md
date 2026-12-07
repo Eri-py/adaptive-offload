@@ -19,10 +19,10 @@
 - Notes: Added DETECTION_CONFIG_PATH to config.py.
 
 ## Task 4 — Export YOLOv8n with a parity gate
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:31:28
+- Completed: 2026-12-06 19:33:33
+- Notes: Parity: 50 images, 400 detections >= 0.3, 0 unmatched at IoU >= 0.9, worst image_score drift 0.00000. GFLOPs v8n 8.855, v8x 258.537. tflite 12,754,928 B; re-export byte-identical.
 
 ## Task 5 — Per-image records
 - Status: not started

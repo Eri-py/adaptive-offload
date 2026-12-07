@@ -17,3 +17,11 @@
 
 - Both writers load the existing file as a raw dict and update only their own keys, so each preserves the other block; output is `json.dumps(indent=2, sort_keys=True)` plus trailing newline, which makes rewrites byte-identical.
 - `write_settings` takes its values from `coco.cascade.config` (only `class_names` and `gflops` are arguments); `gflops` must contain the phone and server model names. Added `DETECTION_CONFIG_PATH` to `config.py`.
+
+## Task 4 — YOLOv8n export
+- `litert_torch.convert` handled the fused YOLOv8n with `Detect.export = True` directly (float32, ~5s convert, ~15s whole run on CPU); no fallback needed.
+- Import YOLO from `ultralytics.models` (not `ultralytics`) to avoid the mypy attr-defined error; `YOLO(...).model` is typed `Tensor | Module | str | None`, so `cast(Any, ...)`.
+- `get_flops` is untyped (needs `# type: ignore[no-untyped-call]`); it returns 8.86 (v8n) / 258.54 (v8x) GFLOPs at imgsz=640, matching published 8.7 / 257.8 closely.
+- The deferred `litert_torch` import only needs the `import-untyped` ignore once; mypy flags the second as unused.
+- Re-running the export gives a byte-identical .tflite, so output determinism is trivially satisfied.
+- `publish_model(edge_model, path, verify)` takes the verifier as a callable so the "failed gate leaves nothing" behaviour is testable without litert_torch.
