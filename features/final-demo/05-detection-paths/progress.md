@@ -31,10 +31,10 @@
 - Notes: predictions.py imports private export._load_for_export.
 
 ## Task 6 — Tune the threshold on validation
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:35:17
+- Completed: 2026-12-06 19:36:36
+- Notes: Escalate-all candidate is nextafter(max) so JSON stays finite; main raises if AUC undefined.
 
 ## Task 7 — Score the frozen threshold on test
 - Status: not started

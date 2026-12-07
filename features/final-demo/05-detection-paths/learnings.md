@@ -32,3 +32,10 @@
 - `predict_images` takes an injected `Runner` (tensor -> raw (1,84,8400)), so tests use a stub tensor with one anchor set and a generated black 640x640 JPEG; no weights or CUDA needed. Letterbox on a 640x640 image is the identity, so stub box coordinates equal original-image pixels.
 - `_require_inputs` checks all files and CUDA before any model loads or DB write. `main()` was not run (needs migration 0007 and the real DB; Task 11).
 - `predictions.py` imports the private `_load_for_export` from `export.py`; promote it to a public name if a later task touches export.py.
+
+## Task 6 — Threshold tuning
+
+- `choose_threshold` is a prefix-sum sweep over images sorted by phone score: escalating the k lowest-scoring images costs `server_prefix[k] + (phone_total - phone_prefix[k])`. Distinct scores map to `np.unique(..., return_index=True)`, so duplicates form one candidate. The escalate-everything candidate is `np.nextafter(max, inf)`, finite for JSON and still strictly above every score.
+- Distinct candidates always have distinct escalation counts, so the "ties go to the higher t" rule is only exercised through the `_pick` helper (tested directly); it is kept as the explicit selection rule.
+- The AUC is `None` when "phone >= server" has a single class; `main()` raises in that case rather than writing NaN into the JSON.
+- `load_validation(engine)` reads only the `validation` split; the perturbed-test-rows test runs it against the ephemeral DB. `main()` not run (Task 11).

@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+from sqlalchemy import Engine
+
+from coco.cascade import config
+from coco.cascade.store import ImageRecord, write_records
+from coco.cascade.tune import _pick, choose_threshold, load_validation
+
+
+def _frame(rows: list[tuple[float, float, float]]) -> pd.DataFrame:
+    """Rows of (phone score, phone accuracy, server accuracy)."""
+    return pd.DataFrame(
+        rows, columns=["yolov8n_image_score", "yolov8n_accuracy", "yolov8x_accuracy"]
+    )
+
+
+def test_known_answer() -> None:
+    # Low-score images are where the phone is bad; the phone is fine on the top three.
+    frame = _frame(
+        [(0.1, 0.0, 1.0), (0.2, 0.0, 1.0), (0.5, 1.0, 1.0), (0.6, 1.0, 1.0), (0.9, 1.0, 1.0)]
+    )
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    assert choice.threshold == 0.5
+    assert choice.escalation_share == pytest.approx(0.4)
+    assert choice.cascade_accuracy == pytest.approx(1.0)
+    assert choice.local_accuracy == pytest.approx(0.6)
+    assert choice.server_accuracy == pytest.approx(1.0)
+    assert choice.n_images == 5
+    assert choice.validation_auc == pytest.approx(1.0)
+
+
+def test_tolerance_allows_fewer_escalations() -> None:
+    frame = _frame(
+        [(0.1, 0.0, 1.0), (0.2, 0.0, 1.0), (0.5, 1.0, 1.0), (0.6, 1.0, 1.0), (0.9, 1.0, 1.0)]
+    )
+
+    choice = choose_threshold(frame, tolerance=0.2)
+
+    assert choice.threshold == 0.2
+    assert choice.escalation_share == pytest.approx(0.2)
+
+
+def test_duplicate_scores_form_one_candidate() -> None:
+    frame = _frame([(0.3, 0.0, 1.0), (0.3, 1.0, 1.0), (0.8, 1.0, 1.0)])
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    # 0.3 would keep a wrong local answer, so everything below 0.8 must escalate.
+    assert choice.threshold == 0.8
+    assert choice.escalation_share == pytest.approx(2 / 3)
+
+
+def test_ties_go_to_the_higher_threshold() -> None:
+    thresholds = np.array([0.2, 0.4, 0.6])
+    shares = np.array([0.5, 0.5, 0.9])
+
+    assert _pick(thresholds, shares, np.array([True, True, True])) == 1
+    assert _pick(thresholds, shares, np.array([True, False, True])) == 0
+
+
+def test_escalate_everything_always_qualifies() -> None:
+    # The phone is always wrong, so only escalating everything matches the server.
+    frame = _frame([(0.1, 0.0, 1.0), (0.5, 0.0, 1.0), (0.9, 0.0, 1.0)])
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    assert choice.threshold > 0.9
+    assert choice.escalation_share == 1.0
+    assert choice.cascade_accuracy == pytest.approx(1.0)
+    # Every score ranks the same single class, so the AUC is undefined rather than a crash.
+    assert choice.validation_auc is None
+
+
+def test_threshold_reproduces_the_chosen_escalation_set() -> None:
+    frame = _frame([(0.1, 0.0, 1.0), (0.5, 0.0, 1.0), (0.9, 0.0, 1.0)])
+
+    choice = choose_threshold(frame, tolerance=0.0)
+
+    escalated = (frame["yolov8n_image_score"] < choice.threshold).mean()
+    assert escalated == choice.escalation_share
+
+
+def test_empty_validation_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        choose_threshold(_frame([]), tolerance=0.0)
+
+
+def _record(image_id: int, score: float, accuracy: float) -> ImageRecord:
+    return ImageRecord(image_id, [], score, accuracy, 1, 1.0)
+
+
+def _write(engine: Engine, split: str, phone: list[ImageRecord], server: list[ImageRecord]) -> None:
+    write_records(engine, config.DATASET_NAME, split, config.PHONE_MODEL_NAME, phone)
+    write_records(engine, config.DATASET_NAME, split, config.SERVER_MODEL_NAME, server)
+
+
+def test_loader_ignores_perturbed_test_rows(postgres_engine: Engine) -> None:
+    server = [_record(1, 0.9, 1.0), _record(2, 0.9, 1.0), _record(3, 0.9, 1.0)]
+    phone = [_record(1, 0.1, 0.0), _record(2, 0.5, 1.0), _record(3, 0.9, 1.0)]
+    _write(postgres_engine, "validation", phone, server)
+    _write(postgres_engine, "test", [_record(10, 0.1, 1.0)], [_record(10, 0.9, 1.0)])
+    before = choose_threshold(load_validation(postgres_engine), config.ACCURACY_TOLERANCE)
+
+    _write(
+        postgres_engine,
+        "test",
+        [_record(10, 0.95, 0.0), _record(11, 0.01, 1.0)],
+        [_record(10, 0.2, 0.0), _record(11, 0.3, 1.0)],
+    )
+    after = choose_threshold(load_validation(postgres_engine), config.ACCURACY_TOLERANCE)
+
+    assert after == before
+    assert after.n_images == 3
