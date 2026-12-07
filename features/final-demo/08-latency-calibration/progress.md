@@ -1,0 +1,68 @@
+# Progress
+
+## Task 1 — Migration 0009 and model columns
+- Status: completed
+- Started: 2026-12-07 02:12:20
+- Completed: 2026-12-07 02:13:18
+- Notes: Also edited test_detection_scan_migration.py to exclude 0009 columns (it compares 0008 against the whole model).
+
+## Task 2 — Scan-record contract accepts calibration and estimate inputs
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 3 — Calibration manifest command
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 4 — Server calibration image endpoints
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 5 — Round-trip model and reworked network estimate (app)
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 6 — Record estimate inputs; calibration source; Settings Network rows
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 7 — Calibration client and pure run loop
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 8 — Calibration UI and wiring
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 9 — Fit command
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 10 — Live evaluation excludes calibration scans
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 11 — Regression test run
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+

@@ -293,11 +293,15 @@ class DetectionScan(Base):
 
     Column groups:
     - Row: `id` and `recorded_at`.
-    - Photo: where it came from (`photo_source`: sample/camera/library), the sample's
-      dataset image id when it is one, and the size sent (`payload_bytes`, dimensions).
+    - Photo: where it came from (`photo_source`: sample/camera/library/calibration), the
+      COCO image id when it is a sample or calibration photo (`sample_image_id`), and the
+      size sent (`payload_bytes`, dimensions).
     - Decision: the inputs to the routing rule (`image_score`, `threshold`, `budget_ms`,
       `phone_ms` = decode + model + postprocess, `remaining_budget_ms` after the phone ran,
       the round-trip estimate and its sample counts and age, `probe_allowance_ms`).
+    - Estimate inputs: `ping_ms` and `idle_ms` (the measurements fed to the round-trip
+      estimator), `estimator` (`model`/`fallback`; null on rows recorded before migration
+      0009) and `estimator_model_id` (which fitted model produced the estimate).
     - Outcome: the `path` taken (phone/server/phone_kept), the `reason`
       (confident/fits/no_budget/over_budget/no_estimate/server_failed), and any
       escalation failure.
@@ -305,7 +309,8 @@ class DetectionScan(Base):
       tensor build), model and postprocess, in ms.
     - Server: round trip, server compute and request id; all null when the server didn't run.
     - Totals: `total_wait_ms` (phone start to answer) and `budget_met` (true with no budget).
-    - Per run: detection counts and, for samples, ground-truth counts (`*_found` of
+    - Per run: detection counts and, for samples and calibration photos (whose
+      `known_objects` is the ground-truth count), ground-truth counts (`*_found` of
       `known_objects`) for the phone and server runs.
     - Other path: whether `server_*` describes a counterfactual run of the path not taken,
       and why that run failed if it did.
@@ -335,6 +340,10 @@ class DetectionScan(Base):
     estimate_offload_samples: Mapped[int] = mapped_column(Integer, nullable=False)
     estimate_probe_samples: Mapped[int] = mapped_column(Integer, nullable=False)
     probe_allowance_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    ping_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    idle_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    estimator: Mapped[str | None] = mapped_column(String, nullable=True)
+    estimator_model_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
     path: Mapped[str] = mapped_column(String, nullable=False)
     reason: Mapped[str] = mapped_column(String, nullable=False)
