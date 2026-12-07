@@ -44,3 +44,7 @@
 - `tune.py` exposes no "cascade accuracy at threshold" helper (it uses prefix sums over all candidates), so `evaluate` applies the rule directly (`score < threshold` escalates, via `np.where`). Both must keep the strict-less-than convention.
 - `bootstrap_mean_difference` doubles as a CI-of-the-mean for a single policy (pass the accuracies as `diff`); the fixed seed means all four intervals use the same resamples, so they are paired.
 - Printed report has no timestamp, only `chosen_on` from the config, so reruns diff clean.
+
+## Task 8 — sample photos
+- select_samples takes no accuracy by signature; main() slices read_records to image_id + phone score before use. When one side of the threshold is short it takes all of it and fills from the other side, printing that.
+- samples.json holds boxes as [x1,y1,x2,y2]; JPEGs are copied with shutil.copyfile; stale *.jpg in app/assets/coco-samples are removed on re-run. SAMPLES_DIR added to config.py. main() not run (needs DB).

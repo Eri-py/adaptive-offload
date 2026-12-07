@@ -43,10 +43,10 @@
 - Notes: evaluate applies the escalate-when-score<threshold rule itself; must stay in step with tune.
 
 ## Task 8 — Bundle the sample photos
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:37:44
+- Completed: 2026-12-06 19:38:53
+- Notes: Added SAMPLES_DIR to config.py.
 
 ## Task 9 — Server detection service
 - Status: not started
