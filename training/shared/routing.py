@@ -1,13 +1,12 @@
-"""Per-row routing primitives shared by both attempts: the action labels, the
+"""Per-row routing primitives shared across attempts: the action labels, the
 policies that pick an action, the metrics they are scored with under a hard
 latency budget, and the bootstrap interval for comparing two policies.
 
 Everything here is vectorised and shape-agnostic — it takes arrays of costs
 and scores, never a particular attempt's DataFrame. The attempt-specific
 pieces stay with their attempt: how a row's latency and accuracy are looked up
-(`outcomes`) and each attempt's oracle both depend on the shape of that
-attempt's data, so they live in `coco/router/latency_policies.py` and
-`birds/router/policies.py` respectively.
+(`outcomes`) and the oracle both depend on the shape of that attempt's data, so
+they live in `coco/router/latency_policies.py`.
 
 Lives in `shared/` rather than under an attempt folder because both attempts
 use it — the guidelines' rule that code reused by both attempts moves to a

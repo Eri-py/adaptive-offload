@@ -79,8 +79,8 @@
 - Notes: 139 jest tests pass; tsc clean; expo export bundles. Extra supporting files beyond the plan: SheetFrame, FrozenFrame, StageGlyph, resultSummary.ts, usePhotoCapture, useServerSettings, useSampleUris; new dep react-native-safe-area-context. Not yet run on device.
 
 ## Task 14 — Regression test run
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:43:23
+- Completed: 2026-12-06 21:57:13
+- Notes: First run failed: task 13 deleted cub200-species.json, which /classify loaded at startup. User then said all bird code can go; removed /classify, /scans, training/birds and their tests (DB tables and migrations kept). Re-run: app 139 Jest + tsc clean; database 4 passed, mypy clean; server 39 passed, ruff + mypy clean; training 256 passed, ruff clean, mypy 9 pre-existing errors.
 

@@ -1,7 +1,7 @@
 """Shared fixtures for `server/tests/`.
 
-The `client` fixture swaps the model/species providers for a stub so no test
-needs a GPU or the 335 MB checkpoint. `postgres_engine` mirrors
+The `client` fixture swaps the detection model and config providers for stubs so no
+test needs a GPU or the YOLOv8x weights. `postgres_engine` mirrors
 `database/tests/conftest.py` (scoped CLAUDE.md exception: ephemeral test DBs only).
 """
 
@@ -24,27 +24,10 @@ from api.dependencies.providers import (
     get_detection_config,
     get_detection_scan_recorder,
     get_loaded_detection_model,
-    get_loaded_model,
-    get_request_logger,
-    get_scan_recorder,
-    get_species,
 )
 from api.services.detection.model import DetectionConfig
 
 load_dotenv(Path(__file__).resolve().parent.parent.parent / "database" / ".env")
-
-NUM_CLASSES = 200
-
-
-class StubModel(nn.Module):
-    """Returns fixed logits peaked at class 7, regardless of input."""
-
-    def forward(self, batch: torch.Tensor) -> torch.Tensor:
-        logits = torch.zeros(batch.shape[0], NUM_CLASSES)
-        logits[:, 7] = 5.0
-        logits[:, 3] = 3.0
-        logits[:, 11] = 1.0
-        return logits
 
 
 class StubDetector(nn.Module):
@@ -69,24 +52,13 @@ STUB_DETECTION_CONFIG = DetectionConfig(
 
 
 @pytest.fixture
-def stub_species() -> list[str]:
-    return [f"Species {index}" for index in range(NUM_CLASSES)]
-
-
-@pytest.fixture
-def app(stub_species: list[str]) -> FastAPI:
+def app() -> FastAPI:
     application = create_app(load_resources=False)
-    stub = StubModel().eval()
-    application.dependency_overrides[get_loaded_model] = lambda: stub
-    application.dependency_overrides[get_species] = lambda: stub_species
-    # No-op by default so no test can write to a real database via DATABASE_URL.
-    application.dependency_overrides[get_request_logger] = lambda: lambda *args, **kwargs: None
     detector = StubDetector().eval()
     application.dependency_overrides[get_loaded_detection_model] = lambda: detector
     application.dependency_overrides[get_detection_config] = lambda: STUB_DETECTION_CONFIG
+    # No-op/stub writers by default so no test can write to a real database via DATABASE_URL.
     application.dependency_overrides[get_detect_logger] = lambda: lambda *args, **kwargs: None
-    # Same for scan records: a test hitting POST /scans must never touch a real database.
-    application.dependency_overrides[get_scan_recorder] = lambda: lambda record: "stub-scan-id"
     application.dependency_overrides[get_detection_scan_recorder] = lambda: (
         lambda record: "stub-detection-scan-id"
     )

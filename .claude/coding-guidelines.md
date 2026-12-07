@@ -39,18 +39,11 @@ security hardening, or exhaustive production robustness.
     - `training/coco/router/` — decision-layer code: feature extraction,
       direct-classifier and utility-regression models, training/eval scripts,
       saved model artifacts.
-  - `training/birds/` — attempt 2 (bird species identification, CUB-200-2011),
-    with subfolders by concern:
-    - `training/birds/dataset/` — CUB-200-2011 acquisition and the
-      train/val/test splits built from it.
-    - `training/birds/modeling/` — the small/large architectures and their
-      200-way heads.
-    - `training/birds/evaluation/` — shared loss/accuracy and the evaluation
-      entry point.
-    `config.py` and `train.py` stay at the package root: the first is read by
-    every subpackage, the second is the training entry point.
-  - Code reused by both attempts moves into a shared location when it's
-    first reused; no shared folder exists yet.
+  - Attempt 2 (bird species identification, CUB-200-2011) has been removed
+    from the tree; its results stay in `findings/birds.md` and its code in git
+    history.
+  - `training/shared/` — code reused across attempts (routing primitives,
+    MLflow tracking).
 - `findings/` — research findings, one file per line of investigation
   (`coco-router.md`, `birds.md`), kept out of the code tree because they
   accumulate across features and are what the write-up draws on. A spec that

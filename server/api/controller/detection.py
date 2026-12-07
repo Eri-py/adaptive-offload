@@ -16,8 +16,7 @@ from api.dependencies.providers import (
     get_raw_body,
     get_request_start,
 )
-from api.services.classification.preprocess import ImageDecodeError
-from api.services.detection.detect import detect
+from api.services.detection.detect import ImageDecodeError, detect
 from api.services.detection.model import DetectionConfig
 from api.services.detection.request_log import DetectRequestLogger
 

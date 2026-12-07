@@ -21,8 +21,6 @@ load_dotenv(DATABASE_ENV_PATH)
 class Settings:
     """Paths the server needs at startup."""
 
-    large_checkpoint: Path
-    species_labels: Path
     detection_weights: Path
     detection_config: Path
 
@@ -33,17 +31,6 @@ def load_settings() -> Settings:
     `.env` is loaded once at import, so editing it needs a process restart.
     """
     return Settings(
-        large_checkpoint=Path(
-            os.environ.get(
-                "BIRDS_LARGE_CHECKPOINT", str(_REPO_ROOT / "training/models/birds/large.pt")
-            )
-        ),
-        species_labels=Path(
-            os.environ.get(
-                "BIRDS_SPECIES_LABELS",
-                str(_REPO_ROOT / "app/assets/models/cub200-species.json"),
-            )
-        ),
         detection_weights=Path(
             os.environ.get("DETECTION_WEIGHTS", str(_REPO_ROOT / "training/models/yolov8x.pt"))
         ),
