@@ -13,10 +13,10 @@
 - Notes: 10 sample tests pass.
 
 ## Task 3 — Parity fixture generator
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:15:22
+- Completed: 2026-12-06 20:16:56
+- Notes: 73 cascade tests pass.
 
 ## Task 4 — Run the data steps (needs Postgres)
 - Status: not started
