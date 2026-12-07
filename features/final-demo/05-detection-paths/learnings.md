@@ -12,3 +12,8 @@
 - `LetterBox` does not return its gain/pad, so `letterbox` recomputes them with the same formula (`round((640 - round(size*gain))/2 - 0.1)`); the round-trip test guards that they agree with `scale_boxes`.
 - Test overlap guard by monkeypatching `random.Random` with a rigged shuffle (the halving itself can never overlap on unique ids).
 - `scale_boxes` is typed as returning `Tensor | ndarray`; wrap in `torch.as_tensor` in tests.
+
+## Task 3 — detection.json reader/writer
+
+- Both writers load the existing file as a raw dict and update only their own keys, so each preserves the other block; output is `json.dumps(indent=2, sort_keys=True)` plus trailing newline, which makes rewrites byte-identical.
+- `write_settings` takes its values from `coco.cascade.config` (only `class_names` and `gflops` are arguments); `gflops` must contain the phone and server model names. Added `DETECTION_CONFIG_PATH` to `config.py`.

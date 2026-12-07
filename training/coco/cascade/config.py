@@ -35,3 +35,4 @@ IMAGES_DIR = COCO_DIR / "val2017"
 ANNOTATIONS_PATH = COCO_DIR / "annotations" / "instances_val2017.json"
 
 APP_ASSETS_DIR = _REPO_DIR / "app" / "assets" / "models"
+DETECTION_CONFIG_PATH = APP_ASSETS_DIR / "detection.json"

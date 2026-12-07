@@ -13,10 +13,10 @@
 - Notes: non_max_suppression lives in ultralytics.utils.nms in 8.4.82.
 
 ## Task 3 — `detection.json` reader/writer
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:30:40
+- Completed: 2026-12-06 19:31:28
+- Notes: Added DETECTION_CONFIG_PATH to config.py.
 
 ## Task 4 — Export YOLOv8n with a parity gate
 - Status: not started
