@@ -61,8 +61,8 @@
 - Notes: —
 
 ## Task 11 — Regression test run
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:25:18
+- Completed: 2026-12-07 02:25:55
+- Notes: database 7, server 52, training 353, app Jest 167 passed; tsc clean; ruff clean; expo export ok.
 
