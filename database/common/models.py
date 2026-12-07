@@ -1,6 +1,6 @@
 """Shared ORM models for the data-gen simulator and (later) the offload API.
 
-Eight tables, all owned here per `.claude/coding-guidelines.md`'s Database
+Ten tables, all owned here per `.claude/coding-guidelines.md`'s Database
 section: `simulation_runs` (one row per simulator invocation, holding the
 resolved config snapshot), `simulation_results` (one row per frame ×
 condition pair, FK'd to its run), `scene_complexity` (one row per frame,
@@ -10,14 +10,19 @@ computed once and reused across runs), `model_inference` (one row per
 features), `bird_predictions` (one row per (dataset, photo, model),
 holding per-photo classifier predictions), and `classify_requests` (one row
 per request served by the bird-classification endpoint), and `scan_records`
-(one row per photo scan routed on the phone).
+(one row per photo scan routed on the phone), `detection_predictions`
+(one row per (dataset, image, model), holding cached detections and their
+accuracy), and `detect_requests` (one row per request served by the detection
+endpoint).
 """
 
 import enum
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -42,9 +47,7 @@ class SimulationRun(Base):
 
     __tablename__ = "simulation_runs"
 
-    run_id: Mapped[str] = mapped_column(
-        String, primary_key=True, default=lambda: str(uuid.uuid4())
-    )
+    run_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     dataset: Mapped[str] = mapped_column(String, nullable=False)
     preset_name: Mapped[str] = mapped_column(String, nullable=False)
     frame_count: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -241,3 +244,45 @@ class ScanRecord(Base):
     photo_source: Mapped[str] = mapped_column(String, nullable=False)
     photo_file: Mapped[str | None] = mapped_column(String, nullable=True)
     classify_request_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class DetectionPrediction(Base):
+    """One cached detection run per (dataset, image, model).
+
+    `detections` is a list of `{class_index, class_name, confidence, box: [x1, y1, x2, y2]}`
+    objects with boxes in original-image pixels. `image_score` is the image-level confidence
+    the router uses; `accuracy` is scored against `num_ground_truth` ground-truth boxes.
+    """
+
+    __tablename__ = "detection_predictions"
+
+    dataset: Mapped[str] = mapped_column(String, primary_key=True)
+    image_id: Mapped[str] = mapped_column(String, primary_key=True)
+    model_name: Mapped[str] = mapped_column(String, primary_key=True)
+    split: Mapped[str] = mapped_column(String, nullable=False)
+    detections: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    image_score: Mapped[float] = mapped_column(Float, nullable=False)
+    accuracy: Mapped[float] = mapped_column(Float, nullable=False)
+    num_ground_truth: Mapped[int] = mapped_column(Integer, nullable=False)
+    compute_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    computed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class DetectRequest(Base):
+    """One row per request served by the object-detection endpoint."""
+
+    __tablename__ = "detect_requests"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    payload_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_width: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_height: Mapped[int] = mapped_column(Integer, nullable=False)
+    num_detections: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_score: Mapped[float] = mapped_column(Float, nullable=False)
+    compute_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    total_ms: Mapped[float] = mapped_column(Float, nullable=False)

@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from common.models import (
     BirdPrediction,
     ClassifyRequest,
+    DetectionPrediction,
+    DetectRequest,
     FrameFeatures,
     Label,
     ModelInference,
@@ -21,7 +23,7 @@ from common.models import (
 )
 
 
-def test_round_trips_all_seven_tables(postgres_engine: Engine) -> None:
+def test_round_trips_all_tables(postgres_engine: Engine) -> None:
     with Session(postgres_engine) as session:
         run = SimulationRun(
             run_id="run-1",
@@ -97,13 +99,53 @@ def test_round_trips_all_seven_tables(postgres_engine: Engine) -> None:
             total_ms=30.25,
         )
 
+        detection = DetectionPrediction(
+            dataset="coco_val2017",
+            image_id="000000000139.jpg",
+            model_name="yolo",
+            split="val",
+            detections=[
+                {
+                    "class_index": 0,
+                    "class_name": "person",
+                    "confidence": 0.9,
+                    "box": [1.0, 2.0, 30.0, 40.0],
+                }
+            ],
+            image_score=0.9,
+            accuracy=0.75,
+            num_ground_truth=2,
+            compute_ms=33.5,
+        )
+        detect_request = DetectRequest(
+            id="detect-1",
+            payload_bytes=4096,
+            image_width=640,
+            image_height=480,
+            num_detections=1,
+            image_score=0.9,
+            compute_ms=20.0,
+            total_ms=45.5,
+        )
+
         # No ORM `relationship()` links these two mappers, so the unit of work
         # won't infer insert order from the `run_id` FK on its own — flush the
         # parent row first. Postgres enforces this FK; SQLite (the old fixture)
         # silently didn't, which is exactly the dialect gap this switch closes.
         session.add(run)
         session.flush()
-        session.add_all([result, complexity, inference, features, prediction, classify_request])
+        session.add_all(
+            [
+                result,
+                complexity,
+                inference,
+                features,
+                prediction,
+                classify_request,
+                detection,
+                detect_request,
+            ]
+        )
         session.commit()
 
     with Session(postgres_engine) as session:
@@ -187,3 +229,26 @@ def test_round_trips_all_seven_tables(postgres_engine: Engine) -> None:
         assert fetched_request.top2_margin == 0.41
         assert fetched_request.compute_ms == 12.5
         assert fetched_request.total_ms == 30.25
+
+        fetched_detection = session.get(
+            DetectionPrediction, ("coco_val2017", "000000000139.jpg", "yolo")
+        )
+        assert fetched_detection is not None
+        assert fetched_detection.split == "val"
+        assert fetched_detection.detections[0]["box"] == [1.0, 2.0, 30.0, 40.0]
+        assert fetched_detection.image_score == 0.9
+        assert fetched_detection.accuracy == 0.75
+        assert fetched_detection.num_ground_truth == 2
+        assert fetched_detection.compute_ms == 33.5
+        assert fetched_detection.computed_at is not None
+
+        fetched_detect_request = session.get(DetectRequest, "detect-1")
+        assert fetched_detect_request is not None
+        assert fetched_detect_request.requested_at is not None
+        assert fetched_detect_request.payload_bytes == 4096
+        assert fetched_detect_request.image_width == 640
+        assert fetched_detect_request.image_height == 480
+        assert fetched_detect_request.num_detections == 1
+        assert fetched_detect_request.image_score == 0.9
+        assert fetched_detect_request.compute_ms == 20.0
+        assert fetched_detect_request.total_ms == 45.5
