@@ -1,12 +1,16 @@
 import { loadTensorflowModel, type TfliteModel } from 'react-native-fast-tflite';
 import { decodeImage } from './decodeImage';
-import { inputSize } from './detectionConfig';
+import { classNames, inputSize } from './detectionConfig';
 import { buildInputTensor, letterboxPads } from './letterbox';
 import { imageScore, postprocess, type Detection } from './postprocess';
 
 const INPUT_CHANNELS = 3;
-const HEAD_ROWS = 84;
-const HEAD_ANCHORS = 8400;
+const BOX_VALUES = 4;
+const STRIDES = [8, 16, 32];
+
+// YOLOv8 head shape [rows, anchors], derived from detection.json so a mismatched model fails loudly.
+const HEAD_ROWS = BOX_VALUES + classNames.length;
+const HEAD_ANCHORS = STRIDES.reduce((sum, stride) => sum + (inputSize / stride) ** 2, 0);
 
 export type LocalDetection = {
   detections: Detection[];
