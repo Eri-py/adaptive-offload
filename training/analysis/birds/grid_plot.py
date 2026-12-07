@@ -27,7 +27,7 @@ class Verdict(Enum):
 
     USEFUL = "useful"
     NOT_USEFUL = "not useful"
-    CASCADE_WORSE = "cascade worse"
+    CASCADE_WORSE = "not useful (cascade worse)"
 
 
 # Okabe-Ito, matching boundary_plot.py.

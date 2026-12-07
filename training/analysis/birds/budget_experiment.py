@@ -58,7 +58,9 @@ from shared.routing import (
     on_time_accuracy_per_row,
 )
 
-RECORD_COMMAND = "python -m birds.evaluation.predictions"
+RECORD_COMMAND = (
+    "the predictions are recorded by the removed bird code (git 52c0cb4~1), see findings/birds.md"
+)
 VALIDATION_SPLIT, TEST_SPLIT = "val", "test"
 # Reported budgets, tight to loose. Checked against the named conditions at run time, because
 # the conditions' offload costs depend on the supplied server compute.
@@ -107,12 +109,10 @@ def records_from_frames(small: pd.DataFrame, large: pd.DataFrame) -> PhotoRecord
 
 def load_records(engine: Engine, split: str) -> PhotoRecords:
     """Both models' stored predictions for `split`, aligned per photo. Raises if none are
-    stored, naming the command that records them."""
+    stored, saying where they come from."""
     small, large = (read_predictions(engine, DATASET_NAME, split, m) for m in MODEL_NAMES)
     if small.empty or large.empty:
-        raise ValueError(
-            f"no stored predictions for the {split!r} split. Run `{RECORD_COMMAND}` first."
-        )
+        raise ValueError(f"no stored predictions for the {split!r} split; {RECORD_COMMAND}.")
     return records_from_frames(small, large)
 
 

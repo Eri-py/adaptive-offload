@@ -18,7 +18,9 @@ DATASET_NAME = "cub-200-2011"
 # "small" is the phone-sized model, "large" the server-sized one.
 MODEL_NAMES = ("small", "large")
 CONFIDENCE_MEASURES = ("max_probability", "top2_margin")
-_RECORD_COMMAND = "python -m birds.evaluation.predictions"
+_RECORD_COMMAND = (
+    "the predictions are recorded by the removed bird code (git 52c0cb4~1), see findings/birds.md"
+)
 
 
 def _numeric_photo_id(photo_id: str) -> int:
@@ -49,8 +51,7 @@ def align_models(small: pd.DataFrame, large: pd.DataFrame) -> pd.DataFrame:
     """One row per photo with `<column>_small`/`<column>_large`, ordered by numeric photo id."""
     if set(small["photo_id"]) != set(large["photo_id"]):
         raise ValueError(
-            "small and large models cover different photos; re-record both. "
-            f"Run `{_RECORD_COMMAND}` first."
+            f"small and large models cover different photos; re-record both. {_RECORD_COMMAND}."
         )
     if small["photo_id"].duplicated().any() or large["photo_id"].duplicated().any():
         raise ValueError("duplicate photo ids in stored predictions")
