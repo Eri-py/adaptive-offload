@@ -49,9 +49,9 @@
 - Notes: useDetectionScan.startScan now resolves with ScanResult. Last-scan header has no image id (state lacks it).
 
 ## Task 9 — Fit command
-- Status: not started
-- Started: —
-- Completed: —
+- Status: completed
+- Started: 2026-12-07 02:22:04
+- Completed: 2026-12-07 02:23:47
 - Notes: —
 
 ## Task 10 — Live evaluation excludes calibration scans

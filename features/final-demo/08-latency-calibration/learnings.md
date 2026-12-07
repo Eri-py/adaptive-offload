@@ -39,3 +39,8 @@
 - Calibration scans share the manual scan's state, so closing the run screen calls `reset()` to avoid the last calibration frame reappearing as a result overlay.
 - `ListRow` has no tinted label; the "Start calibration run" action uses `leading={<Text>}` with `isFirst`. Avoided editing ListRow (outside the task's file list).
 - The run state has no image id, so the "Last scan" header has no id (mock shows one); add it to `CalibrationState` if wanted.
+
+## Task 9 — Fit command
+- `fitted_at` is the last *fit* row's `recorded_at` (not the newest overall row), so reruns on unchanged data are byte-identical; the asset also carries a `test` block (model/baseline error stats) that `parseRoundTripModel` ignores.
+- `run()` computes and renders everything before creating any directory or file, so the < 30 refusal leaves the output location untouched.
+- The shell has no `python` outside the venv: `source .venv/bin/activate` before ad-hoc scripts.
