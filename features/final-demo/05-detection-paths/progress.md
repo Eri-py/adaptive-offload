@@ -67,10 +67,10 @@
 - Notes: —
 
 ## Task 12 — Produce the records, threshold, test report and samples (needs the user)
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:43:25
+- Completed: 2026-12-06 19:50:02
+- Notes: Threshold 0.8646 (val AUC 0.6585). Test: cascade 0.7715 vs server 0.7804, 286/2476 calls avoided (11.6%), gives up 0.0089 [0.0063,0.0119]. predictions 329 s. evaluate deterministic.
 
 ## Task 13 — Regression test run
 - Status: not started

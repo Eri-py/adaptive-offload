@@ -1,4 +1,13 @@
 {
+  "cascade": {
+    "chosen_on": "2026-12-06",
+    "objective": "fewest escalations with validation accuracy within tolerance of always-server",
+    "rule": "answer locally when image_score >= threshold",
+    "split_seed": 42,
+    "threshold": 0.8646348714828491,
+    "tolerance": 0.01,
+    "validation_auc": 0.6585067552611165
+  },
   "class_names": [
     "person",
     "bicycle",

@@ -60,3 +60,10 @@
 - Adding detection loading to the lifespan means every test that runs `create_app(load_resources=True)` must also monkeypatch `load_detection_model`/`load_detection_config` on `api.core.app` (see `_stub_loaders` in `server/tests/core/test_app.py`); otherwise they hit the CUDA check or missing weights.
 - FastAPI's `app.routes` now yields `_IncludedRouter` entries without `.path`; assert on `app.openapi()["paths"]` instead.
 - Detection warm-up runs one full 640 forward plus one `non_max_suppression` call and a CUDA synchronize, so neither cold start is billed to a request. The stub detector for tests returns a raw `(1, 84, 8400)` tensor with one anchor set, shared via `StubDetector` in `server/tests/conftest.py`.
+
+## Task 12: records, threshold, test report, samples
+
+- `predictions` over 2 x 4,952 images (YOLOv8x CUDA, YOLOv8n TFLite CPU) took about 5.5 minutes, not 10-30.
+- `tune` prints no tolerance and `evaluate` prints no tolerance; the 0.01 tolerance and `chosen_on` are read from the `cascade` block in `detection.json`.
+- The export parity figures are not reproduced by the four commands; they come from the export step's earlier output.
+- The scoring metric is recall-only (fraction of GT boxes matched at IoU 0.5), so false positives are free.
