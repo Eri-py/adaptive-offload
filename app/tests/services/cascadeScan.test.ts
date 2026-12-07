@@ -45,6 +45,10 @@ const estimateWith = (predictedOffloadMs: number | null): NetworkEstimate => ({
   probeAllowanceMs: 40,
   ageMs: predictedOffloadMs === null ? null : 500,
   stale: false,
+  pingMs: null,
+  idleMs: null,
+  estimator: 'fallback',
+  estimatorModelId: null,
 });
 
 // Phone time is 30 ms (decode 10 + model 15 + postprocess 5).
@@ -134,10 +138,17 @@ describe('runCascadeScan', () => {
     const h = harness({});
     await run(h);
     expect(h.getEstimate).toHaveBeenCalledTimes(1);
+    expect(h.getEstimate).toHaveBeenCalledWith(3);
     const outcome = await run(harness({ estimate: 123 }));
     expect(outcome.predictedRoundTripMs).toBe(123);
     expect(outcome.estimateSamples).toBe(2);
     expect(outcome.estimateAgeMs).toBe(500);
+    expect(outcome).toMatchObject({
+      pingMs: null,
+      idleMs: null,
+      estimator: 'fallback',
+      estimatorModelId: null,
+    });
   });
 
   it('escalates when unsure and the round trip fits, then records the offload', async () => {

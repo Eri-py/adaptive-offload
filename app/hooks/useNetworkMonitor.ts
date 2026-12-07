@@ -1,18 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { checkHealth } from '../services/offloadClient';
+import { checkHealth, lastRequestAtMs } from '../services/offloadClient';
 import {
   appendSample,
+  EMPTY_HISTORY,
   estimateOffloadLatency,
   type LatencySample,
+  type SampleHistory,
   type NetworkEstimate,
 } from '../services/networkEstimate';
+import { parseRoundTripModel, type RoundTripModel } from '../services/roundTripModel';
 import {
   DEFAULT_PROBE_ALLOWANCE_MS,
   DEFAULT_PROBE_INTERVAL_MS,
   readRouterConfig,
   type RouterConfig,
 } from '../services/routerConfig';
+
+// Settings' reference photo size, used when the estimate is shown with no photo in hand.
+export const REFERENCE_UPLOAD_BYTES = 200_000;
+
+export type ModelStatus = { status: 'fitted'; fitScans: number } | { status: 'fallback'; reason: string };
+
+// Loaded once at module load; a bad asset becomes a fallback reason, never a crash.
+const PARSED_MODEL = parseRoundTripModel(require('../assets/models/round-trip-model.json'));
+const MODEL: RoundTripModel | null = PARSED_MODEL.model;
+const MODEL_STATUS: ModelStatus =
+  MODEL === null
+    ? { status: 'fallback', reason: PARSED_MODEL.reason ?? 'Model unavailable' }
+    : { status: 'fitted', fitScans: MODEL.fitScans };
 
 export interface UseNetworkMonitor extends NetworkEstimate {
   // Contribute the measured round trip of an offload that actually completed.
@@ -21,13 +37,15 @@ export interface UseNetworkMonitor extends NetworkEstimate {
   recordProbe: (latencyMs: number) => void;
   // Re-derives the estimate against the clock now, so the age is truthful right before a scan.
   // Synchronous on purpose: a routing decision must never wait on a measurement.
-  getEstimate: () => NetworkEstimate;
+  // payloadBytes is the upload about to be sent; null means the reference size.
+  getEstimate: (payloadBytes: number | null) => NetworkEstimate;
+  modelStatus: ModelStatus;
 }
 
 // Refreshing is this hook's job alone; nothing here is awaited by a routing decision.
 // Probes hit GET /health only: it never runs the model, so it cannot warm the server it measures.
 export function useNetworkMonitor(): UseNetworkMonitor {
-  const historyRef = useRef<LatencySample[]>([]);
+  const historyRef = useRef<SampleHistory>(EMPTY_HISTORY);
   const configRef = useRef<RouterConfig>({
     probeIntervalMs: DEFAULT_PROBE_INTERVAL_MS,
     probeAllowanceMs: DEFAULT_PROBE_ALLOWANCE_MS,
@@ -41,13 +59,18 @@ export function useNetworkMonitor(): UseNetworkMonitor {
     if (mounted.current) setVersion((v) => v + 1);
   }, []);
 
-  const getEstimate = useCallback((): NetworkEstimate => {
+  const getEstimate = useCallback((payloadBytes: number | null): NetworkEstimate => {
     const { probeIntervalMs, probeAllowanceMs } = configRef.current;
     return estimateOffloadLatency(
       historyRef.current,
       performance.now(),
       probeIntervalMs,
       probeAllowanceMs,
+      {
+        payloadBytes: payloadBytes ?? REFERENCE_UPLOAD_BYTES,
+        lastRequestAtMs: lastRequestAtMs(),
+        model: MODEL,
+      },
     );
   }, []);
 
@@ -96,10 +119,7 @@ export function useNetworkMonitor(): UseNetworkMonitor {
     const start = (): void => {
       if (timer !== null || !mounted.current) return;
       void probe();
-      timer = setInterval(
-        () => void probe(),
-        configRef.current.probeIntervalMs,
-      );
+      timer = setInterval(() => void probe(), configRef.current.probeIntervalMs);
     };
 
     let subscription: { remove: () => void } | null = null;
@@ -127,5 +147,11 @@ export function useNetworkMonitor(): UseNetworkMonitor {
     };
   }, [addSample]);
 
-  return { ...getEstimate(), recordOffload, recordProbe, getEstimate };
+  return {
+    ...getEstimate(null),
+    recordOffload,
+    recordProbe,
+    getEstimate,
+    modelStatus: MODEL_STATUS,
+  };
 }

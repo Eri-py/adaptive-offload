@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CalibrationScreen from '../components/CalibrationScreen';
 import CameraPermissionNotice from '../components/CameraPermissionNotice';
 import ExplainerSheet from '../components/ExplainerSheet';
 import FrozenFrame from '../components/FrozenFrame';
@@ -22,6 +23,7 @@ import SessionSummarySheet from '../components/SessionSummarySheet';
 import SettingsSheet from '../components/SettingsSheet';
 import ShutterButton from '../components/ShutterButton';
 import { useBudget } from '../hooks/useBudget';
+import { useCalibrationRun } from '../hooks/useCalibrationRun';
 import { useDetectionScan } from '../hooks/useDetectionScan';
 import { useNetworkMonitor } from '../hooks/useNetworkMonitor';
 import { usePhotoCapture } from '../hooks/usePhotoCapture';
@@ -55,6 +57,7 @@ export default function DetectScreen(): ReactElement {
     recordOffload: monitor.recordOffload,
     onOutcome: session.add,
   });
+  const calibration = useCalibrationRun({ startScan: scan.startScan });
   const [sheet, setSheet] = useState<OpenSheet>('none');
   const [recordOtherPath, setRecordOtherPath] = useState(false);
   const [lastPhotoUri, setLastPhotoUri] = useState<string | null>(null);
@@ -107,6 +110,22 @@ export default function DetectScreen(): ReactElement {
     reset();
   }, [reset]);
 
+  const { start: startCalibration } = calibration;
+  const handleStartCalibration = useCallback(
+    (length: number): void => {
+      setSheet('none');
+      startCalibration(length);
+    },
+    [startCalibration],
+  );
+
+  // The run's scans go through the same state as a manual scan; clear it when the run is closed.
+  const { dismiss: dismissCalibration } = calibration;
+  const handleCalibrationDone = useCallback((): void => {
+    dismissCalibration();
+    reset();
+  }, [dismissCalibration, reset]);
+
   const closeSheet = useCallback((): void => setSheet('none'), []);
   const { permission } = capture;
   const cameraGranted = permission?.granted === true;
@@ -117,6 +136,16 @@ export default function DetectScreen(): ReactElement {
     width,
     height: Math.max(0, height - insets.top - TOP_ROW - RESULT_PANEL_RESERVE - insets.bottom),
   };
+
+  if (calibration.run !== null) {
+    return (
+      <CalibrationScreen
+        run={calibration.run}
+        onStop={calibration.stop}
+        onDone={handleCalibrationDone}
+      />
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -228,10 +257,12 @@ export default function DetectScreen(): ReactElement {
         onBudgetChange={(next) => void budget.setBudget(next)}
         budgetSaveError={budget.saveError}
         getEstimate={monitor.getEstimate}
+        modelStatus={monitor.modelStatus}
         health={health}
         server={server}
         recordOtherPath={recordOtherPath}
         onRecordOtherPathChange={setRecordOtherPath}
+        onStartCalibration={handleStartCalibration}
         onClose={closeSheet}
       />
       <ExplainerSheet

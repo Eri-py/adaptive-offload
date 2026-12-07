@@ -227,3 +227,82 @@ def test_a_window_without_scans_still_has_a_no_data_row(
         rows = _section(text, heading).splitlines()
         idle = next(line for line in rows if line.startswith("| idle |"))
         assert "no data" in idle
+
+
+def test_calibration_scans_only_reach_the_calibration_section(
+    postgres_engine: Engine, tmp_path: Path
+) -> None:
+    windows = tmp_path / "windows.csv"
+    _write_windows(windows)
+    _insert_scans(postgres_engine)
+    before_dir, after_dir = tmp_path / "before", tmp_path / "after"
+    before_dir.mkdir()
+    after_dir.mkdir()
+    run(postgres_engine, windows, before_dir, resamples=RESAMPLES)
+
+    calibration = {"photo_source": "calibration", "other_path_recorded": True}
+    with Session(postgres_engine) as session:
+        session.add_all(
+            [
+                # inside a window: still not labelled as a window scan
+                _scan(
+                    _at(19, 30),
+                    sample_image_id=7,
+                    phone_found=1,
+                    server_found=3,
+                    known_objects=4,
+                    **calibration,
+                ),
+                _scan(
+                    _at(20, 30),
+                    path="server",
+                    reason="fits",
+                    budget_ms=400.0,
+                    sample_image_id=8,
+                    phone_found=2,
+                    server_found=2,
+                    known_objects=4,
+                    server_round_trip_ms=900.0,
+                    server_compute_ms=500.0,
+                    **calibration,
+                ),
+                # outside every window: not counted as excluded
+                _scan(
+                    _at(23, 0),
+                    sample_image_id=9,
+                    phone_found=0,
+                    server_found=1,
+                    known_objects=2,
+                    **calibration,
+                ),
+                # no server run, and no known objects: unusable
+                _scan(
+                    _at(19, 40),
+                    sample_image_id=10,
+                    phone_found=1,
+                    known_objects=3,
+                    photo_source="calibration",
+                ),
+                _scan(
+                    _at(19, 45),
+                    sample_image_id=11,
+                    phone_found=0,
+                    server_found=0,
+                    known_objects=0,
+                    **calibration,
+                ),
+            ]
+        )
+        session.commit()
+    run(postgres_engine, windows, after_dir, resamples=RESAMPLES)
+
+    before = (before_dir / REPORT_FILE).read_text()
+    after = (after_dir / REPORT_FILE).read_text()
+    heading = "Calibration accuracy"
+    assert "no data: no usable calibration scans." in _section(before, heading)
+    # Phone found 1 + 2 + 0 = 3 and server found 3 + 2 + 1 = 6, of 4 + 4 + 2 = 10 known.
+    section = _section(after, heading)
+    assert "Calibration scans used: 3." in section
+    assert "| phone | 3 of 10 | 30.0% | [" in section
+    assert "| server | 6 of 10 | 60.0% | [" in section
+    assert after.replace(section, "") == before.replace(_section(before, heading), "")

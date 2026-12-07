@@ -55,6 +55,34 @@ def test_recorder_receives_parsed_record(app: FastAPI) -> None:
     assert seen[0].server_round_trip_ms is None
 
 
+def test_calibration_record_with_estimate_inputs_is_parsed(app: FastAPI) -> None:
+    seen: list[DetectionScanRequest] = []
+
+    def recorder(record: DetectionScanRequest) -> str:
+        seen.append(record)
+        return "abc"
+
+    body = {
+        **_BODY,
+        "photo_source": "calibration",
+        "ping_ms": 42.5,
+        "idle_ms": 1500.0,
+        "estimator": "model",
+        "estimator_model_id": "m-1",
+    }
+    app.dependency_overrides[get_detection_scan_recorder] = lambda: recorder
+    with TestClient(app) as client:
+        assert client.post("/detection-scans", json=body).status_code == 200
+
+    assert seen[0].photo_source == "calibration"
+    assert (seen[0].ping_ms, seen[0].idle_ms) == (42.5, 1500.0)
+    assert (seen[0].estimator, seen[0].estimator_model_id) == ("model", "m-1")
+
+
+def test_unknown_estimator_is_422(client: TestClient) -> None:
+    assert client.post("/detection-scans", json={**_BODY, "estimator": "magic"}).status_code == 422
+
+
 @pytest.mark.parametrize("missing", ["path", "image_score", "photo_source", "budget_met"])
 def test_missing_required_field_is_422(client: TestClient, missing: str) -> None:
     body = {key: value for key, value in _BODY.items() if key != missing}

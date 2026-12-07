@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Calibration run — mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================================
+   MODE: full iOS system, inherited from ui-mocks/final-demo-detection-app.html
+   (spec 06). Same tokens, phone frame, grouped lists and modal classes.
+
+   The argument this mock makes:
+   1. Calibration is a research chore, so it lives in Settings, not on the
+      camera. One section: pick a run length, start.
+   2. While it runs, the screen answers "is it working, and is the data any
+      good?" — progress, what it is waiting for, and the last scan's
+      predicted vs measured round trip side by side. Nothing else.
+   3. The wait between scans is shown as a countdown, not hidden, because
+      the wait is the point: it is what lets the network go idle so the
+      wake-up cost gets measured.
+   4. Stopping is always one tap and never loses data: every finished scan
+      is already recorded.
+   ============================================================================ */
+:root {
+  --label:              #000000;
+  --label-secondary:    rgba(60, 60, 67, 0.60);
+  --label-tertiary:     rgba(60, 60, 67, 0.30);
+  --separator:          rgba(60, 60, 67, 0.29);
+  --bg:                 #FFFFFF;
+  --bg-secondary:       #F2F2F7;
+  /* The inversion: page darker than cells in light mode. */
+  --bg-grouped:           #F2F2F7;
+  --bg-grouped-secondary: #FFFFFF;
+  --bg-grouped-tertiary:  #F2F2F7;
+  --fill:               rgba(120, 120, 128, 0.20);
+  --fill-tertiary:      rgba(118, 118, 128, 0.12);
+  --fill-quaternary:    rgba(116, 116, 128, 0.08);
+  --blue:    #007AFF;
+  --green:   #34C759;
+  --orange:  #FF9500;
+  --red:     #FF3B30;
+  --gray-3:  #C7C7CC;
+  --tint:    var(--blue);
+  --bar: rgba(242,242,247,0.75);
+  --scrim: rgba(0,0,0,0.55);
+  --dim: rgba(0,0,0,0.32);
+
+  --sheet-bg:    #d9d9de;
+  --sheet-text:  #3a3a3c;
+  --sheet-head:  #1c1c1e;
+
+  --font-ios: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+              'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  --text-large-title: 2.125rem;
+  --text-title-2:     1.375rem;
+  --text-headline:    1.0625rem;
+  --text-body:        1.0625rem;
+  --text-subheadline: 0.9375rem;
+  --text-footnote:    0.8125rem;
+  --text-caption-2:   0.6875rem;
+
+  --track-large-title: -0.03em;
+  --track-title:       -0.025em;
+  --track-body:        -0.022em;
+  --track-small:       -0.01em;
+  --track-caption:      0;
+
+  --ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-instant: 150ms;
+  --dur-quick:   200ms;
+
+  color-scheme: light;
+}
+
+/* Dark is not an inversion: grouped and plain CONVERGE, label translucency rises. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --label:              #FFFFFF;
+    --label-secondary:    rgba(235, 235, 245, 0.60);
+    --label-tertiary:     rgba(235, 235, 245, 0.30);
+    --separator:          rgba(84, 84, 88, 0.65);
+    --bg:                 #000000;
+    --bg-secondary:       #1C1C1E;
+    --bg-grouped:           #000000;
+    --bg-grouped-secondary: #1C1C1E;
+    --bg-grouped-tertiary:  #2C2C2E;
+    --fill:               rgba(120, 120, 128, 0.36);
+    --fill-tertiary:      rgba(118, 118, 128, 0.24);
+    --fill-quaternary:    rgba(118, 118, 128, 0.18);
+    --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+    --gray-3: #48484A;
+    --bar: rgba(28,28,30,0.78);
+    --dim: rgba(0,0,0,0.48);
+    --sheet-bg: #1b1b1d; --sheet-text: #98989d; --sheet-head: #f2f2f7;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --label: #FFFFFF;
+  --label-secondary: rgba(235,235,245,0.60);
+  --label-tertiary: rgba(235,235,245,0.30);
+  --separator: rgba(84,84,88,0.65);
+  --bg: #000000; --bg-secondary: #1C1C1E;
+  --bg-grouped: #000000; --bg-grouped-secondary: #1C1C1E; --bg-grouped-tertiary: #2C2C2E;
+  --fill: rgba(120,120,128,0.36); --fill-tertiary: rgba(118,118,128,0.24);
+  --fill-quaternary: rgba(118,118,128,0.18);
+  --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+  --gray-3: #48484A; --bar: rgba(28,28,30,0.78); --dim: rgba(0,0,0,0.48);
+  --sheet-bg: #1b1b1d; --sheet-text: #98989d; --sheet-head: #f2f2f7;
+  color-scheme: dark;
+}
+
+/* Forced-theme panels, so one sheet shows both treatments side by side. */
+.t-light {
+  --label: #000000; --label-secondary: rgba(60,60,67,0.60); --label-tertiary: rgba(60,60,67,0.30);
+  --separator: rgba(60,60,67,0.29); --bg: #FFFFFF; --bg-secondary: #F2F2F7;
+  --bg-grouped: #F2F2F7; --bg-grouped-secondary: #FFFFFF; --bg-grouped-tertiary: #F2F2F7;
+  --fill: rgba(120,120,128,0.20); --fill-tertiary: rgba(118,118,128,0.12);
+  --fill-quaternary: rgba(116,116,128,0.08);
+  --blue: #007AFF; --green: #34C759; --orange: #FF9500; --red: #FF3B30;
+  --gray-3: #C7C7CC; --bar: rgba(242,242,247,0.75); --dim: rgba(0,0,0,0.32);
+  color-scheme: light;
+}
+.t-dark {
+  --label: #FFFFFF; --label-secondary: rgba(235,235,245,0.60);
+  --label-tertiary: rgba(235,235,245,0.30); --separator: rgba(84,84,88,0.65);
+  --bg: #000000; --bg-secondary: #1C1C1E;
+  --bg-grouped: #000000; --bg-grouped-secondary: #1C1C1E; --bg-grouped-tertiary: #2C2C2E;
+  --fill: rgba(120,120,128,0.36); --fill-tertiary: rgba(118,118,128,0.24);
+  --fill-quaternary: rgba(118,118,128,0.18);
+  --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+  --gray-3: #48484A; --bar: rgba(28,28,30,0.78); --dim: rgba(0,0,0,0.48);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 44px 20px 64px;
+  background: var(--sheet-bg); font-family: var(--font-ios); color: var(--sheet-text);
+  -webkit-font-smoothing: antialiased;
+}
+.sheet-title {
+  max-width: 1360px; margin: 0 auto 6px;
+  font-size: var(--text-title-2); font-weight: 600;
+  letter-spacing: var(--track-title); color: var(--sheet-head);
+}
+.sheet-note {
+  max-width: 1360px; margin: 0 auto 36px; font-size: var(--text-subheadline);
+  line-height: 20px; letter-spacing: var(--track-small); max-inline-size: 72ch;
+}
+.grid { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 40px 36px; }
+.cell { width: 390px; }
+
+.phone {
+  width: 390px; height: 800px; background: var(--bg-grouped);
+  border: 10px solid #0d0d0f; border-radius: 57px; overflow: hidden;
+  display: flex; flex-direction: column; color: var(--label);
+  box-shadow: 0 18px 40px rgba(0,0,0,.28); position: relative;
+}
+.status {
+  height: 54px; flex: none; position: relative; z-index: 12;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 30px 0; font-size: var(--text-footnote); font-weight: 600;
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+  background: var(--bar); backdrop-filter: blur(20px) saturate(150%);
+}
+.island {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 118px; height: 33px; border-radius: 999px; background: #000;
+}
+.status-right { display: flex; align-items: center; gap: 5px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+.bars i { width: 3px; background: var(--label); border-radius: 1px; }
+.bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 6px; }
+.bars i:nth-child(3) { height: 8px; } .bars i:nth-child(4) { height: 11px; }
+.batt {
+  width: 25px; height: 12px; border: 1px solid var(--label-tertiary);
+  border-radius: 3px; padding: 1.5px;
+}
+.batt::after { content: ""; display: block; height: 100%; width: 72%; background: var(--label); border-radius: 1.5px; }
+
+.screen {
+  flex: 1; overflow-y: auto; background: var(--bg-grouped);
+  padding-bottom: 34px; scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+.navbar { position: sticky; top: 0; z-index: 10; background: var(--bar); backdrop-filter: blur(20px) saturate(150%); }
+.navbar-inline { height: 44px; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; }
+.navbar-large {
+  height: 52px; margin: 0; padding: 0 16px 4px; display: flex; align-items: flex-end;
+  font-size: var(--text-large-title); font-weight: 700; letter-spacing: var(--track-large-title);
+}
+.nav-btn {
+  background: none; border: 0; padding: 8px; font: inherit;
+  font-size: var(--text-body); color: var(--tint); letter-spacing: var(--track-body);
+}
+.nav-btn.strong { font-weight: 600; }
+
+.group { margin: 0 0 35px; }
+.group.tight { margin-bottom: 18px; }
+.group-header {
+  margin: 0 0 7px 16px; font-size: var(--text-footnote); font-weight: 400;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-card { background: var(--bg-grouped-secondary); border-radius: 10px; margin: 0 16px; overflow: hidden; }
+.group-card.sunken { background: var(--bg-grouped-tertiary); }
+.group-footer {
+  margin: 7px 16px 0; font-size: var(--text-footnote); line-height: 18px;
+  color: var(--label-secondary); letter-spacing: var(--track-small);
+}
+.group-footer b { font-weight: 600; color: var(--label); }
+
+.row {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 11px 16px;
+  font-size: var(--text-body); letter-spacing: var(--track-body); color: var(--label); position: relative;
+}
+.row + .row::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--separator);
+}
+.row-label { flex: 1; }
+.row-value { color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+.row-value.strong { color: var(--label); font-weight: 600; }
+.row-value.green { color: var(--green); } .row-value.red { color: var(--red); }
+.row.stack { flex-direction: column; align-items: stretch; gap: 2px; padding-top: 10px; padding-bottom: 12px; }
+.row-title { font-size: var(--text-headline); font-weight: 600; letter-spacing: var(--track-body); }
+.row-title.green { color: var(--green); } .row-title.red { color: var(--red); }
+.row-sub {
+  font-size: var(--text-body); font-weight: 400; color: var(--label-secondary);
+  letter-spacing: var(--track-body); font-variant-numeric: tabular-nums;
+}
+.measure {
+  font-size: var(--text-title-2); font-weight: 600; letter-spacing: var(--track-title);
+  font-variant-numeric: tabular-nums;
+}
+.measure.dim { color: var(--label-secondary); }
+.thumb-strip { display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.thumb {
+  flex: none; width: 76px; height: 76px; border-radius: 10px; box-sizing: border-box;
+  border: 3px solid transparent; background: var(--fill-tertiary);
+}
+.thumb.selected { border-color: var(--tint); }
+.tag {
+  font-size: var(--text-caption-2); font-weight: 600; letter-spacing: var(--track-caption);
+  padding: 3px 8px; border-radius: 999px; flex: none;
+  background: var(--fill-tertiary); color: var(--label-secondary); font-variant-numeric: tabular-nums;
+}
+.tag.tint { background: color-mix(in srgb, var(--tint) 15%, transparent); color: var(--tint); }
+.tag.good { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.tag.bad  { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.tag.warn { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+
+.segmented { display: flex; gap: 2px; padding: 2px; margin: 0 16px; border-radius: 9px; background: var(--fill-tertiary); }
+.segment {
+  flex: 1; padding: 6px 10px; border-radius: 7px; text-align: center;
+  font-size: var(--text-subheadline); font-weight: 500; color: var(--label);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+.segment[aria-selected="true"] {
+  background: var(--bg); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04);
+}
+
+.switch {
+  width: 51px; height: 31px; border-radius: 999px; flex: none; background: var(--fill); padding: 2px;
+  transition: background var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] { background: var(--green); }
+.switch-knob {
+  width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16);
+  transition: transform var(--dur-quick) var(--ease-default);
+}
+.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+.btn {
+  display: block; width: calc(100% - 32px); margin: 0 16px 35px; min-height: 50px;
+  border: 0; border-radius: 12px; font: inherit; font-size: var(--text-body);
+  font-weight: 600; letter-spacing: var(--track-body);
+}
+.btn-filled { background: var(--tint); color: #fff; }
+.btn-gray { background: var(--fill-tertiary); color: var(--tint); }
+.btn-plain { background: none; color: var(--tint); font-weight: 400; min-height: 44px; }
+.btn[disabled] { opacity: .35; }
+
+.photo {
+  margin: 0 16px; border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 1;
+  background: linear-gradient(152deg, #5d7f63 0%, #88a378 46%, #c9bb9a 100%);
+  display: flex; align-items: flex-end; justify-content: space-between; padding: 10px;
+}
+.photo.empty {
+  background: var(--fill-quaternary); border: 0.5px dashed var(--label-tertiary);
+  align-items: center; justify-content: center; text-align: center;
+  color: var(--label-secondary); font-size: var(--text-subheadline);
+  letter-spacing: var(--track-small); padding: 24px; line-height: 20px;
+}
+.pill {
+  background: var(--scrim); color: #fff; font-size: var(--text-caption-2); font-weight: 600;
+  letter-spacing: var(--track-caption); padding: 4px 9px; border-radius: 999px;
+  backdrop-filter: blur(8px); font-variant-numeric: tabular-nums;
+}
+
+/* The collapsed setup strip replaces the estimate card, the source picker and
+   the full photo well once an answer exists — but NOT the image itself. The
+   prepared crop stays square at 120pt, because 224x224 is the literal input
+   both models received: a letterboxed strip hides two thirds of it, and a
+   centre crop that cut the bird's head off is the likeliest explanation for a
+   wrong prediction. Tapping expands it back to the full-width square. */
+.strip { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 12px 16px; }
+.strip-thumb {
+  width: 120px; height: 120px; border-radius: 10px; flex: none; position: relative;
+  background: linear-gradient(152deg, #5d7f63 0%, #88a378 46%, #c9bb9a 100%);
+}
+.strip-thumb .pill { position: absolute; left: 6px; bottom: 6px; font-size: 10px; padding: 3px 7px; }
+.strip-main { flex: 1; min-width: 0; }
+.strip-title {
+  font-size: var(--text-subheadline); font-weight: 600; letter-spacing: var(--track-small);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.strip-sub {
+  font-size: var(--text-footnote); color: var(--label-secondary);
+  letter-spacing: var(--track-small); font-variant-numeric: tabular-nums;
+}
+.chevron {
+  width: 7px; height: 12px; flex: none;
+  border-right: 2px solid var(--label-tertiary); border-top: 2px solid var(--label-tertiary);
+  transform: rotate(45deg);
+}
+
+.activity {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: conic-gradient(from 0deg, transparent 0%, var(--label-tertiary) 85%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.field {
+  flex: 1; background: var(--bg-grouped-tertiary); border-radius: 8px; padding: 8px 10px;
+  font-size: var(--text-subheadline); color: var(--label); letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modal sheet. The presenting view scales to 0.92 behind it with its own corner
+   radius — that stacked-card relationship is what reads as an iOS modal rather
+   than a web overlay. */
+.presenting {
+  position: absolute; inset: 0; border-radius: 47px; overflow: hidden;
+  display: flex; flex-direction: column; background: var(--bg-grouped);
+  transform: scale(0.92) translateY(-10px); transform-origin: top center;
+}
+.dimmer { position: absolute; inset: 0; background: var(--dim); border-radius: 47px; }
+.modal {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 78%;
+  background: var(--bg-grouped); border-radius: 10px 10px 0 0;
+  box-shadow: 0 -1px 0 var(--separator), 0 -20px 40px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sheet-grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-tertiary); margin: 5px auto 0; }
+.modal-bar {
+  height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+}
+.modal-title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: var(--text-headline); font-weight: 600; letter-spacing: var(--track-body);
+}
+.modal-body { flex: 1; overflow-y: auto; padding-top: 10px; padding-bottom: 34px; scrollbar-width: none; }
+.modal-body::-webkit-scrollbar { display: none; }
+
+.caption {
+  margin-top: 14px; font-size: var(--text-footnote); line-height: 19px;
+  letter-spacing: var(--track-small); color: var(--sheet-text);
+}
+.caption b { color: var(--sheet-head); font-weight: 600; }
+.caption i { font-style: italic; }
+
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--fill-quaternary); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* New for spec 08. */
+.progress { height: 6px; border-radius: 999px; background: var(--fill-tertiary); margin: 0 16px; overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--tint); border-radius: 999px; }
+.hero { padding: 8px 16px 14px; }
+.hero-count { font-size: var(--text-large-title); font-weight: 700; letter-spacing: var(--track-large-title); font-variant-numeric: tabular-nums; }
+.hero-sub { font-size: var(--text-subheadline); color: var(--label-secondary); letter-spacing: var(--track-small); }
+.btn-red { background: var(--fill-tertiary); color: var(--red); }
+.row-tint { color: var(--tint); }
+</style>
+</head>
+<body>
+<h1 class="sheet-title">Calibration run</h1>
+<p class="sheet-note">Spec 08. An automatic run over COCO test images that measures real round trips,
+so the round-trip estimate can be fitted instead of guessed.</p>
+<div class="grid">
+<div class="cell ">
+  <div class="phone">
+    <div class="status"><span>9:41</span><div class="island"></div><div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div></div>
+    <div class="presenting"><div class="screen" style="background:#2f3d52"></div></div>
+    <div class="dimmer"></div>
+    <div class="modal" style="height:88%">
+      <div class="sheet-grabber"></div>
+      <div class="modal-bar"><span></span><span class="modal-title">Settings</span><button class="nav-btn strong">Done</button></div>
+      <div class="modal-body">
+        <div class="group">
+          <p class="group-header">Network</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Round trip estimate</span><span class="row-value strong">1,140 ms</span></div>
+            <div class="row"><span class="row-label">Updated</span><span class="row-value">4 s ago</span></div>
+            <div class="row"><span class="row-label">Based on</span><span class="row-value">Fitted model · 312 scans</span></div>
+          </div>
+          <p class="group-footer">The estimate for a 188 KB photo now, from the latest ping and the
+          time since the last request. Without a fitted model it falls back to ping + 127 ms.</p>
+        </div>
+        <div class="group">
+          <p class="group-header">Evaluation</p>
+          <div class="group-card">
+            <div class="row"><span class="row-label">Also run the other path</span><div class="switch" aria-checked="false"><div class="switch-knob"></div></div></div>
+          </div>
+        </div>
+        <div class="group">
+          <p class="group-header">Calibration</p>
+          <div class="segmented" style="margin-bottom:8px">
+            <div class="segment" aria-selected="false">100</div>
+            <div class="segment" aria-selected="true">300</div>
+            <div class="segment" aria-selected="false">500</div>
+          </div>
+          <div class="group-card">
+            <div class="row"><span class="row-label row-tint">Start calibration run</span></div>
+          </div>
+          <p class="group-footer">Scans COCO test images from the server, both paths every time, with
+          random waits. About 1 h for 300. Recorded as calibration, never as evaluation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>1 · Settings.</b> A new Calibration section at the bottom. The Network rows now say which estimator is in use: the fitted model, or the ping + 127 ms fallback.</p>
+</div>
+<div class="cell ">
+  <div class="phone">
+    <div class="status"><span>9:41</span><div class="island"></div><div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div></div>
+    <div class="screen">
+      <div class="navbar"><div class="navbar-inline"><button class="nav-btn strong" style="color:var(--red)">Stop</button></div></div>
+      <h1 class="navbar-large">Calibration</h1>
+      <div class="hero"><div class="hero-count">47 <span class="dim" style="color:var(--label-secondary);font-weight:600">of 300</span></div>
+        <div class="hero-sub">COCO test images · about 50 min left</div></div>
+      <div class="progress" style="margin-bottom:18px"><i style="width:15.6%"></i></div>
+      <div class="group">
+        <div class="group-card">
+          <div class="row"><span class="activity"></span><span class="row-label">Waiting before the next scan</span><span class="row-value strong">12 s</span></div>
+        </div>
+        <p class="group-footer">A random 0–20 s wait lets the network go idle, so the wake-up cost
+        is measured too. The next image is already downloaded.</p>
+      </div>
+      <div class="group">
+        <p class="group-header">Last scan · image 000000184791</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Round trip, predicted</span><span class="row-value">1,140 ms</span></div>
+          <div class="row"><span class="row-label">Round trip, measured</span><span class="row-value strong">1,262 ms</span></div>
+          <div class="row"><span class="row-label">Ping · upload · idle</span><span class="row-value">71 ms · 188 KB · 17 s</span></div>
+          <div class="row"><span class="row-label">Objects found</span><span class="row-value">Phone 3 · Server 5 of 6</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <p class="group-header">This run</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Recorded</span><span class="row-value">46</span></div>
+          <div class="row"><span class="row-label">Failed</span><span class="row-value">1</span></div>
+        </div>
+        <p class="group-footer">Keep the app open and the phone plugged in; the screen stays on
+        while the run is going.</p>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>2 · Running.</b> Replaces the camera until the run ends. The countdown is the random wait; predicted vs measured shows at a glance whether the model is any good.</p>
+</div>
+<div class="cell ">
+  <div class="phone">
+    <div class="status"><span>9:41</span><div class="island"></div><div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div></div>
+    <div class="screen">
+      <div class="navbar"><div class="navbar-inline"><button class="nav-btn strong">Done</button></div></div>
+      <h1 class="navbar-large">Calibration</h1>
+      <div class="hero"><div class="hero-count" style="color:var(--green)">Run complete</div>
+        <div class="hero-sub">300 of 300 images</div></div>
+      <div class="progress" style="margin-bottom:18px"><i style="width:100%;background:var(--green)"></i></div>
+      <div class="group">
+        <p class="group-header">This run</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Recorded</span><span class="row-value strong">296</span></div>
+          <div class="row"><span class="row-label">Failed</span><span class="row-value">4</span></div>
+          <div class="row"><span class="row-label">Started</span><span class="row-value">14:02:11</span></div>
+          <div class="row"><span class="row-label">Finished</span><span class="row-value">15:01:47</span></div>
+        </div>
+        <p class="group-footer">Next: fit the round-trip model on the computer, then rebuild the app
+        so it ships the fitted model.</p>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>3 · Complete.</b> Times are shown so they can be copied into notes; the fit command finds calibration scans by their tag, not by time.</p>
+</div>
+<div class="cell ">
+  <div class="phone">
+    <div class="status"><span>9:41</span><div class="island"></div><div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div></div>
+    <div class="screen">
+      <div class="navbar"><div class="navbar-inline"><button class="nav-btn strong">Done</button></div></div>
+      <h1 class="navbar-large">Calibration</h1>
+      <div class="hero"><div class="hero-count" style="color:var(--red)">Stopped</div>
+        <div class="hero-sub">112 of 300 images</div></div>
+      <div class="progress" style="margin-bottom:18px"><i style="width:37%;background:var(--red)"></i></div>
+      <div class="group">
+        <div class="group-card">
+          <div class="row stack"><span class="row-title red">Server unreachable</span>
+          <span class="row-sub">3 scans in a row could not reach the server. Every finished scan is
+          recorded; start a new run once the server is back.</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <p class="group-header">This run</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Recorded</span><span class="row-value strong">108</span></div>
+          <div class="row"><span class="row-label">Failed</span><span class="row-value">4</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>4 · Stopped by failures.</b> Three failed scans in a row end the run. A user tap on Stop ends it the same way, with "Stopped by you".</p>
+</div>
+<div class="cell t-dark">
+  <div class="phone">
+    <div class="status"><span>9:41</span><div class="island"></div><div class="status-right"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="batt"></div></div></div>
+    <div class="screen">
+      <div class="navbar"><div class="navbar-inline"><button class="nav-btn strong" style="color:var(--red)">Stop</button></div></div>
+      <h1 class="navbar-large">Calibration</h1>
+      <div class="hero"><div class="hero-count">47 <span class="dim" style="color:var(--label-secondary);font-weight:600">of 300</span></div>
+        <div class="hero-sub">COCO test images · about 50 min left</div></div>
+      <div class="progress" style="margin-bottom:18px"><i style="width:15.6%"></i></div>
+      <div class="group">
+        <div class="group-card">
+          <div class="row"><span class="activity"></span><span class="row-label">Waiting before the next scan</span><span class="row-value strong">12 s</span></div>
+        </div>
+        <p class="group-footer">A random 0–20 s wait lets the network go idle, so the wake-up cost
+        is measured too. The next image is already downloaded.</p>
+      </div>
+      <div class="group">
+        <p class="group-header">Last scan · image 000000184791</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Round trip, predicted</span><span class="row-value">1,140 ms</span></div>
+          <div class="row"><span class="row-label">Round trip, measured</span><span class="row-value strong">1,262 ms</span></div>
+          <div class="row"><span class="row-label">Ping · upload · idle</span><span class="row-value">71 ms · 188 KB · 17 s</span></div>
+          <div class="row"><span class="row-label">Objects found</span><span class="row-value">Phone 3 · Server 5 of 6</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <p class="group-header">This run</p>
+        <div class="group-card">
+          <div class="row"><span class="row-label">Recorded</span><span class="row-value">46</span></div>
+          <div class="row"><span class="row-label">Failed</span><span class="row-value">1</span></div>
+        </div>
+        <p class="group-footer">Keep the app open and the phone plugged in; the screen stays on
+        while the run is going.</p>
+      </div>
+    </div>
+  </div>
+  <p class="caption"><b>5 · Forced dark,</b> running.</p>
+</div>
+</div>
+</body>
+</html>

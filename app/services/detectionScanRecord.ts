@@ -48,6 +48,11 @@ export type ScanOutcome = {
   estimateOffloadSamples: number;
   estimateProbeSamples: number;
   probeAllowanceMs: number;
+  // The estimate snapshot's inputs: latest probe, time since any request, and who produced it.
+  pingMs: number | null;
+  idleMs: number | null;
+  estimator: 'model' | 'fallback';
+  estimatorModelId: string | null;
   cascade: CascadeDecision;
 
   // Final answer source and reason; reason is 'server_failed' when an escalation failed.
@@ -89,6 +94,10 @@ export type DetectionScanRecord = {
   estimate_offload_samples: number;
   estimate_probe_samples: number;
   probe_allowance_ms: number;
+  ping_ms: number | null;
+  idle_ms: number | null;
+  estimator: 'model' | 'fallback';
+  estimator_model_id: string | null;
   path: ScanPath;
   reason: ScanReason;
   escalation_failed: boolean;
@@ -132,6 +141,10 @@ export function buildDetectionScanRecord(outcome: ScanOutcome): DetectionScanRec
     estimate_offload_samples: outcome.estimateOffloadSamples,
     estimate_probe_samples: outcome.estimateProbeSamples,
     probe_allowance_ms: outcome.probeAllowanceMs,
+    ping_ms: outcome.pingMs,
+    idle_ms: outcome.idleMs,
+    estimator: outcome.estimator,
+    estimator_model_id: outcome.estimatorModelId,
     path: outcome.path,
     reason: outcome.reason,
     escalation_failed: escalationFailure !== null,
