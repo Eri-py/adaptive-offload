@@ -25,3 +25,10 @@
 - The deferred `litert_torch` import only needs the `import-untyped` ignore once; mypy flags the second as unused.
 - Re-running the export gives a byte-identical .tflite, so output determinism is trivially satisfied.
 - `publish_model(edge_model, path, verify)` takes the verifier as a callable so the "failed gate leaves nothing" behaviour is testable without litert_torch.
+
+## Task 5 — Per-image records
+
+- `read_records` pivots the long table to one row per image with `<model>_detections/_image_score/_accuracy/_compute_ms`, using an inner join across models so a half-written model drops those images rather than yielding NaNs. It reads only `config.DATASET_NAME`.
+- `predict_images` takes an injected `Runner` (tensor -> raw (1,84,8400)), so tests use a stub tensor with one anchor set and a generated black 640x640 JPEG; no weights or CUDA needed. Letterbox on a 640x640 image is the identity, so stub box coordinates equal original-image pixels.
+- `_require_inputs` checks all files and CUDA before any model loads or DB write. `main()` was not run (needs migration 0007 and the real DB; Task 11).
+- `predictions.py` imports the private `_load_for_export` from `export.py`; promote it to a public name if a later task touches export.py.
