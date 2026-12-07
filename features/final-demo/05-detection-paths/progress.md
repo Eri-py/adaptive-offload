@@ -49,10 +49,10 @@
 - Notes: Added SAMPLES_DIR to config.py.
 
 ## Task 9 — Server detection service
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:38:53
+- Completed: 2026-12-06 19:40:51
+- Notes: Orchestrator check: real YOLOv8x via server detect() vs training pipeline on 000000000724.jpg: identical 3 detections, boxes and score (0.6942). First uncached call 10.5 s (no warm-up yet; Task 10 adds it).
 
 ## Task 10 — `/detect` endpoint, logging and startup wiring
 - Status: not started

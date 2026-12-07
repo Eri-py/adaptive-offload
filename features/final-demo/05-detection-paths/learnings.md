@@ -48,3 +48,9 @@
 ## Task 8 — sample photos
 - select_samples takes no accuracy by signature; main() slices read_records to image_id + phone score before use. When one side of the threshold is short it takes all of it and fills from the other side, printing that.
 - samples.json holds boxes as [x1,y1,x2,y2]; JPEGs are copied with shutil.copyfile; stale *.jpg in app/assets/coco-samples are removed on re-run. SAMPLES_DIR added to config.py. main() not run (needs DB).
+
+## Task 9 — Server detection service
+- Server `detect.py` duplicates training's letterbox/gain/pad/NMS/scale_boxes steps (server must not import training); keep the two in sync if either changes. Stub tests use a (1,84,8400) tensor with a single anchor; a 1280x640 image checks the pad/gain un-mapping.
+- mypy override for `ultralytics.*` plus `# type: ignore[attr-defined]` on `from ultralytics import YOLO`; `model.fuse(...)` result is cast via Any since ultralytics is untyped.
+- `load_detection_model` is untested beyond the no-CUDA error (needs real weights + GPU); `DetectionConfig` ignores any `cascade` block in detection.json.
+- Truncated JPEGs raise OSError at `.convert()`; mapped with UnidentifiedImageError and DecompressionBombError to ImageDecodeError.
