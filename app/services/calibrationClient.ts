@@ -5,6 +5,9 @@ import { request } from './offloadClient';
 import type { ClientResult } from './offloadClient';
 import type { ChosenPhoto } from './pickPhoto';
 
+// One reused name: images are scanned one at a time, so a run never holds more than one file.
+const CACHE_FILE_NAME = 'calibration.jpg';
+
 type CalibrationEntry = {
   index: number;
   count: number;
@@ -46,7 +49,7 @@ export async function fetchCalibrationPhoto(index: number): Promise<ClientResult
   if (!jpeg.ok) return jpeg;
   try {
     const bytes = new Uint8Array(await jpeg.value.response.arrayBuffer());
-    const file = new File(Paths.cache, `calibration-${index}.jpg`);
+    const file = new File(Paths.cache, CACHE_FILE_NAME);
     file.create({ overwrite: true });
     file.write(bytes);
     const sample: CocoSample = {
@@ -59,6 +62,16 @@ export async function fetchCalibrationPhoto(index: number): Promise<ClientResult
     return { ok: true, value: { uri: file.uri, source: 'calibration', sample } };
   } catch (error) {
     return invalid(`Could not save the calibration image: ${String(error)}`);
+  }
+}
+
+/** Deletes a scanned calibration image; a failed delete is harmless as the next fetch overwrites. */
+export function discardCalibrationPhoto(photo: ChosenPhoto): void {
+  try {
+    const file = new File(photo.uri);
+    if (file.exists) file.delete();
+  } catch (error) {
+    console.warn('Could not delete the calibration image', error);
   }
 }
 

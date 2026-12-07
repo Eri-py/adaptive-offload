@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { fetchCalibrationPhoto } from '../services/calibrationClient';
+import { discardCalibrationPhoto, fetchCalibrationPhoto } from '../services/calibrationClient';
 import { runCalibration } from '../services/calibrationRun';
 import type { CalibrationEnd, CalibrationState, ScanResult } from '../services/calibrationRun';
 import type { ChosenPhoto } from '../services/pickPhoto';
 import type { ScanRunOptions } from './useDetectionScan';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 const KEEP_AWAKE_TAG = 'calibration-run';
 
@@ -16,6 +20,8 @@ export type CalibrationRunView = {
   // Null while the run is going.
   end: CalibrationEnd | null;
   lastFailure: string | null;
+  // A problem outside the scans (for example the screen could not be kept awake), else null.
+  warning: string | null;
 };
 
 export type UseCalibrationRun = {
@@ -30,18 +36,14 @@ export type UseCalibrationRunInputs = {
   startScan: (photo: ChosenPhoto, options: ScanRunOptions) => Promise<ScanResult>;
 };
 
-function waitOrAbort(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export function useCalibrationRun({ startScan }: UseCalibrationRunInputs): UseCalibrationRun {
-  const [run, setRun] = useState<CalibrationRunView | null>(null);
+  const [run, setRun] = useState<Omit<CalibrationRunView, 'warning'> | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+  const latestState = useRef<CalibrationState | null>(null);
   const stopped = useRef(false);
   const running = useRef(false);
   const mounted = useRef(true);
@@ -60,19 +62,43 @@ export function useCalibrationRun({ startScan }: UseCalibrationRunInputs): UseCa
       if (running.current) return;
       running.current = true;
       stopped.current = false;
-      void activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
-      void runCalibration(length, {
+      latestState.current = null;
+      setWarning(null);
+      activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch((error: unknown) => {
+        if (mounted.current) {
+          setWarning(`The screen may sleep during the run: ${errorMessage(error)}`);
+        }
+      });
+      runCalibration(length, {
         fetchImage: fetchCalibrationPhoto,
-        wait: waitOrAbort,
+        wait,
         random: Math.random,
-        scan: (photo) => startScan(photo, CALIBRATION_SCAN),
+        scan: async (photo) => {
+          try {
+            return await startScan(photo, CALIBRATION_SCAN);
+          } finally {
+            discardCalibrationPhoto(photo);
+          }
+        },
         isStopped: () => stopped.current,
         onProgress: (state) => {
+          latestState.current = state;
           if (mounted.current) setRun({ state, end: null, lastFailure: null });
         },
       })
         .then((result) => {
           if (mounted.current) setRun(result);
+        })
+        .catch((error: unknown) => {
+          // A thrown run still ends in a visible stopped state, never a stuck running screen.
+          const state = latestState.current;
+          if (mounted.current && state !== null) {
+            setRun({
+              state: { ...state, endedAt: Date.now() },
+              end: 'stopped_failures',
+              lastFailure: errorMessage(error),
+            });
+          }
         })
         .finally(() => {
           running.current = false;
@@ -88,5 +114,7 @@ export function useCalibrationRun({ startScan }: UseCalibrationRunInputs): UseCa
 
   const dismiss = useCallback((): void => setRun(null), []);
 
-  return { run, start, stop, dismiss };
+  const view = useMemo(() => (run === null ? null : { ...run, warning }), [run, warning]);
+
+  return { run: view, start, stop, dismiss };
 }

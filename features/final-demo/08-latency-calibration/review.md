@@ -52,14 +52,14 @@ There are no out-of-scope features. The routing rule (`decideCascade`) and the t
 - **File:** `app/hooks/useDetectionScan.ts:149-155`, `app/services/calibrationRun.ts:117-124`
 - **Issue:** `startScan` returns `{ok: true, outcome}` whatever `recordCompletedScan` returned. If the `/detection-scans` POST is dropped (`status: 'dropped'`), the run still increments `recorded` and resets the failure streak. The screen then overstates how many calibration rows reach the DB, and a broken record endpoint never trips the three-failure stop.
 - **Fix:** Include the `RecordStatus` in `ScanResult`, for example `{ok: true, outcome, record}`. In `runCalibration`, count a dropped record as failed, with the drop reason.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### S2 — Calibration outcomes go into the in-app session summary
 
 - **File:** `app/hooks/useCalibrationRun.ts:73`, `app/screens/DetectScreen.tsx:58`
 - **Issue:** Calibration scans go through `startScan` → `recordCompletedScan` → `onOutcome` → `session.add`. A 300-image run adds 300 scans (all with the other path, no budget) to the session summary shown during the evaluation and demo. That conflicts with the spec's "never mistaken for an evaluation scan".
 - **Fix:** Skip `onOutcome` when `outcome.photoSource === 'calibration'`, either in `useDetectionScan` or by wrapping `session.add` in `DetectScreen`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### S3 — The fit's test error ignores the clamp the app applies
 
@@ -73,7 +73,7 @@ There are no out-of-scope features. The routing rule (`decideCascade`) and the t
 - **File:** `app/hooks/useCalibrationRun.ts:68-85`
 - **Issue:** `runCalibration(...).then(...).finally(...)` has no `.catch`. If a dependency throws, for example `startScan` throwing before its own try/catch, the screen stays in the running state with only a Stop button that does nothing, and the rejection is unhandled. `activateKeepAwakeAsync(...).catch(() => undefined)` also swallows the error silently. The coding guidelines require async failures to be surfaced to the UI.
 - **Fix:** Add a `.catch((error) => setRun({ state: lastState, end: 'stopped_failures', lastFailure: String(error) }))`. Keep the latest state in a ref from `onProgress`. Log or surface the keep-awake failure instead of discarding it.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 ## Nitpicks
 
@@ -82,56 +82,56 @@ There are no out-of-scope features. The routing rule (`decideCascade`) and the t
 - **File:** `app/services/networkEstimate.ts:110-118,136`
 - **Issue:** `usesModel` is computed, then `inputs.model !== null && pingMs !== null` is repeated in the ternary. `usesModel && inputs.model !== null` is also used again for `estimatorModelId`.
 - **Fix:** Compute `const model = pingMs !== null ? inputs.model : null` once, then branch on `model !== null`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N2 — Redundant optional chaining and a trivial wrapper in the run loop
 
 - **File:** `app/services/calibrationRun.ts:51-53,125,130`
 - **Issue:** `outcome.server?.roundTripMs ?? null` and `outcome.server?.found` come after a branch that already established `server != null`. `describe(failure)` only returns `failure.message`.
 - **Fix:** Bind `const server = scanned.outcome.server` after the null check and use it directly. Inline `failure.message`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N3 — The abort signal in the countdown is never fired
 
 - **File:** `app/services/calibrationRun.ts:145-155`, `app/hooks/useCalibrationRun.ts:38-46`
 - **Issue:** `countdown` creates an `AbortController` but never calls `abort()`. Stop relies on the 250 ms tick, so the `signal` parameter and the abort listener in `waitOrAbort` are dead code, and the listener is never removed.
 - **Fix:** Either drop the signal from the `wait` dependency, or abort it when `isStopped()` flips. Pass `{ once: true }` to the listener.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N4 — Upload KB uses 1024 on screen but 1000 in the model
 
 - **File:** `app/components/CalibrationScreen.tsx:29-31`
 - **Issue:** `formatKb` divides by 1024, while the model, the fit and Settings' "200 KB" (`REFERENCE_UPLOAD_BYTES = 200_000`) use 1000.
 - **Fix:** Divide by 1000 so the screen's KB is the model's KB.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N5 — The "Last scan" header has no image id, unlike the mock
 
 - **File:** `app/components/CalibrationScreen.tsx:157`
 - **Issue:** The mock shows "Last scan · image 000000184791". `CalibrationState` does not carry the image id (noted in learnings).
 - **Fix:** Add `imageId: number | null` to `CalibrationState`, set from `outcome.sampleImageId`, and render it in the header.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N6 — A misleading comment in the run-loop test
 
 - **File:** `app/tests/services/calibrationRun.test.ts:88`
 - **Issue:** The comment describes "fail, no-server, fail, fail, fail", but the run stops after the first three. The test name says "does not stop on non-consecutive failures", while the first half asserts that it does stop.
 - **Fix:** Reword the comment and split the two halves into separate `it` blocks with accurate names.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N7 — Cached calibration JPEGs accumulate
 
 - **File:** `app/services/calibrationClient.ts:36`
 - **Issue:** Each index writes `calibration-<index>.jpg` to the cache and nothing deletes them. A 500-image run leaves about 500 files.
 - **Fix:** Images are scanned one at a time, so reuse a single `calibration.jpg` (overwrite is already on), or delete the file after the scan.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 #### N8 — Settings does not say why it is using the fallback
 
 - **File:** `app/components/SettingsSheet.tsx:43-50`
 - **Issue:** `modelStatus.reason` ("No model fitted yet", or an invalid field) is computed but never shown. An invalid asset looks the same as "not fitted yet".
 - **Fix:** When `modelStatus.status === 'fallback'`, append the reason to the Network footer.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1, S2, S4 and N1–N8: calibration run review fixes"
 
 ## Tests
 

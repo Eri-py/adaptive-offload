@@ -147,12 +147,15 @@ export function useDetectionScan({
       // Sent last, after the answer is on screen, so recording never lengthens the scan.
       // A failure is shown as a device-side note; nothing retries and nothing blocks the next scan.
       const record = await recordCompletedScan(result.outcome, {
-        onOutcome,
+        // Calibration scans are recorded but never join the in-app session summary.
+        onOutcome: (scanned) => {
+          if (scanned.photoSource !== 'calibration') onOutcome(scanned);
+        },
         post: (outcome) => postDetectionScan(buildDetectionScanRecord(outcome)),
         beforePost: afterPaint,
       });
       patch({ record });
-      return { ok: true, outcome: result.outcome };
+      return { ok: true, outcome: result.outcome, record };
     },
     [getEstimate, recordOffload, onOutcome],
   );

@@ -112,7 +112,14 @@ export default function SettingsSheet({
         />
       </GroupedSection>
 
-      <GroupedSection header="Network" footer="The estimate is for a 200 KB photo.">
+      <GroupedSection
+        header="Network"
+        footer={
+          modelStatus.status === 'fallback'
+            ? `The estimate is for a 200 KB photo. Fallback in use: ${modelStatus.reason}.`
+            : 'The estimate is for a 200 KB photo.'
+        }
+      >
         <ListRow
           isFirst
           label="Round trip estimate"

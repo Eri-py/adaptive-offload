@@ -1,6 +1,7 @@
 import type { ScanOutcome } from './detectionScanRecord';
-import type { ClientResult, OffloadFailure } from './offloadClient';
+import type { ClientResult } from './offloadClient';
 import type { ChosenPhoto } from './pickPhoto';
+import type { RecordStatus } from './recordCompletedScan';
 
 // Random pause before each scan so the idle time the model sees is spread over this range.
 export const MAX_WAIT_MS = 20000;
@@ -25,6 +26,7 @@ export type CalibrationState = {
   phoneFound: number | null;
   serverFound: number | null;
   known: number | null;
+  imageId: number | null;
   startedAt: number;
   endedAt: number | null;
 };
@@ -35,22 +37,19 @@ export type CalibrationResult = {
   state: CalibrationState;
 };
 
-export type ScanResult = { ok: true; outcome: ScanOutcome } | { ok: false; error: string };
+// `record` is how the scan's own record POST ended, so a dropped record can count as failed.
+export type ScanResult =
+  { ok: true; outcome: ScanOutcome; record: RecordStatus } | { ok: false; error: string };
 
 export type CalibrationDeps = {
   fetchImage: (index: number) => Promise<ClientResult<ChosenPhoto>>;
-  // Resolves early, without throwing, when the signal aborts.
-  wait: (ms: number, signal: AbortSignal) => Promise<void>;
+  wait: (ms: number) => Promise<void>;
   random: () => number;
   scan: (photo: ChosenPhoto) => Promise<ScanResult>;
   isStopped: () => boolean;
   onProgress: (state: CalibrationState) => void;
   now?: () => number;
 };
-
-function describe(failure: OffloadFailure): string {
-  return failure.message;
-}
 
 export async function runCalibration(
   length: number,
@@ -72,6 +71,7 @@ export async function runCalibration(
     phoneFound: null,
     serverFound: null,
     known: null,
+    imageId: null,
     startedAt: now(),
     endedAt: null,
   };
@@ -99,7 +99,7 @@ export async function runCalibration(
     emit();
     const fetched = await deps.fetchImage(index);
     if (!fetched.ok) {
-      fail(describe(fetched.failure));
+      fail(fetched.failure.message);
       if (consecutive >= MAX_CONSECUTIVE_FAILURES) return finish('stopped_failures', lastFailure);
       continue;
     }
@@ -114,21 +114,27 @@ export async function runCalibration(
     const scanned = await deps.scan(fetched.value);
     if (!scanned.ok) {
       fail(scanned.error);
-    } else if (scanned.outcome.server == null) {
-      fail(scanned.outcome.otherPathFailure ?? 'The scan had no server round trip');
     } else {
-      const { outcome } = scanned;
-      consecutive = 0;
-      state.recorded += 1;
-      state.done += 1;
-      state.predictedRoundTripMs = outcome.predictedRoundTripMs;
-      state.measuredRoundTripMs = outcome.server?.roundTripMs ?? null;
-      state.pingMs = outcome.pingMs;
-      state.payloadBytes = outcome.payloadBytes;
-      state.idleMs = outcome.idleMs;
-      state.phoneFound = outcome.phone.found;
-      state.serverFound = outcome.server?.found ?? null;
-      state.known = outcome.known;
+      const { outcome, record } = scanned;
+      const { server } = outcome;
+      if (server == null) {
+        fail(outcome.otherPathFailure ?? 'The scan had no server round trip');
+      } else if (record.status === 'dropped') {
+        fail(`The scan record was not saved: ${record.reason}`);
+      } else {
+        consecutive = 0;
+        state.recorded += 1;
+        state.done += 1;
+        state.predictedRoundTripMs = outcome.predictedRoundTripMs;
+        state.measuredRoundTripMs = server.roundTripMs;
+        state.pingMs = outcome.pingMs;
+        state.payloadBytes = outcome.payloadBytes;
+        state.idleMs = outcome.idleMs;
+        state.phoneFound = outcome.phone.found;
+        state.serverFound = server.found;
+        state.known = outcome.known;
+        state.imageId = outcome.sampleImageId;
+      }
     }
     if (consecutive >= MAX_CONSECUTIVE_FAILURES) return finish('stopped_failures', lastFailure);
   }
@@ -142,7 +148,6 @@ async function countdown(
   deps: CalibrationDeps,
   emit: () => void,
 ): Promise<boolean> {
-  const controller = new AbortController();
   state.step = 'waiting';
   let left = totalMs;
   while (left > 0) {
@@ -150,7 +155,7 @@ async function countdown(
     emit();
     if (deps.isStopped()) return true;
     const slice = Math.min(TICK_MS, left);
-    await deps.wait(slice, controller.signal);
+    await deps.wait(slice);
     left -= slice;
   }
   state.waitLeftMs = 0;

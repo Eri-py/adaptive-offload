@@ -92,10 +92,11 @@ export function estimateOffloadLatency(
     inputs.lastRequestAtMs === null ? null : Math.max(0, nowMs - inputs.lastRequestAtMs);
   const pingMs = probes.length === 0 ? null : probes[probes.length - 1].latencyMs;
 
-  const usesModel = inputs.model !== null && pingMs !== null;
+  // The fitted model needs a ping to predict from; without one the fallback answers.
+  const model = pingMs !== null ? inputs.model : null;
   const predictedOffloadMs =
-    inputs.model !== null && pingMs !== null
-      ? predictRoundTrip(inputs.model, {
+    model !== null && pingMs !== null
+      ? predictRoundTrip(model, {
           pingMs,
           uploadBytes: inputs.payloadBytes,
           idleMs: idleMs ?? 0,
@@ -112,7 +113,7 @@ export function estimateOffloadLatency(
     stale: ageMs === null || ageMs > probeIntervalMs,
     pingMs,
     idleMs,
-    estimator: usesModel ? 'model' : 'fallback',
-    estimatorModelId: usesModel && inputs.model !== null ? inputs.model.fittedAt : null,
+    estimator: model !== null ? 'model' : 'fallback',
+    estimatorModelId: model !== null ? model.fittedAt : null,
   };
 }

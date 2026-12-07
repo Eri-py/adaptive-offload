@@ -48,3 +48,9 @@
 ## Task 10 — live evaluation excludes calibration scans
 - `split_calibration` (metrics.py) runs right after `read_scans` and before `label_scans`, so calibration rows are never labelled nor counted as excluded. `calibration_accuracy` is not per-condition (calibration scans are not windowed); `build_report` takes it as an optional `calibration=None` argument and always renders the "Calibration accuracy" section ("no data" when None).
 - Best end-to-end check of exclusion: run `evaluate.run` before and after inserting calibration rows and assert the report is identical once the calibration section is removed.
+
+## applyReview
+- `startScan` resolves with `{ok, outcome, record}`; a dropped record POST counts as a failed calibration scan and does not reset the three-in-a-row streak.
+- Calibration outcomes skip the in-app session (wrapped `onOutcome` in useDetectionScan) but are still posted.
+- One reused `calibration.jpg` in the cache, deleted after each scan.
+- The fit's test errors floor predictions at the ping, as `predictRoundTrip` does, so the findings match what the phone predicts.

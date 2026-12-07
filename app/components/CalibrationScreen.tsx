@@ -26,8 +26,11 @@ function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString('en-GB');
 }
 
+// Decimal, the unit the round-trip model fits in.
+const BYTES_PER_KB = 1000;
+
 function formatKb(bytes: number): string {
-  return `${Math.round(bytes / 1024).toLocaleString('en-US')} KB`;
+  return `${Math.round(bytes / BYTES_PER_KB).toLocaleString('en-US')} KB`;
 }
 
 // Remaining time from the pace so far (waits included), or null before the first image is done.
@@ -78,7 +81,7 @@ export default function CalibrationScreen({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
-  const { state, end, lastFailure } = run;
+  const { state, end, lastFailure, warning } = run;
   const running = end === null;
   const fraction = state.length === 0 ? 0 : state.done / state.length;
   const accent = end === 'completed' ? theme.green : end === null ? theme.blue : theme.red;
@@ -138,7 +141,9 @@ export default function CalibrationScreen({
               />
             </GroupedSection>
             {hasLastScan ? (
-              <GroupedSection header="Last scan">
+              <GroupedSection
+                header={state.imageId === null ? 'Last scan' : `Last scan · image ${state.imageId}`}
+              >
                 <ListRow
                   isFirst
                   label="Round trip, predicted"
@@ -179,6 +184,12 @@ export default function CalibrationScreen({
             />
           </GroupedSection>
         ) : null}
+
+        {warning === null ? null : (
+          <GroupedSection>
+            <ListRow isFirst title="Warning" titleTone="bad" subtitle={warning} />
+          </GroupedSection>
+        )}
 
         <GroupedSection
           header="This run"
