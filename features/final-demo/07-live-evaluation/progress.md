@@ -13,10 +13,10 @@
 - Notes: 40 tests in tests/analysis pass (6 new); ruff clean; mypy 9 pre-existing.
 
 ## Task 3 — Time windows
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 23:18:16
+- Completed: 2026-12-06 23:18:59
+- Notes: 44 tests in tests/analysis pass (4 new); ruff clean; mypy 9 pre-existing.
 
 ## Task 4 — Records and metrics
 - Status: not started
