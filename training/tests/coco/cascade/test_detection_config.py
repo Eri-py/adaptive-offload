@@ -4,6 +4,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from coco.cascade import config, detection_config
 
 _NAMES = ["person", "bicycle"]
@@ -19,6 +21,15 @@ def _write_cascade(path: Path) -> None:
         chosen_on=date(2026, 12, 6),
         validation_auc=0.81,
     )
+
+
+_TEST = detection_config.CascadeTest(
+    accuracy_given_up=0.004,
+    ci_low=-0.001,
+    ci_high=0.009,
+    calls_avoided_share=0.37,
+    n_images=500,
+)
 
 
 def test_settings_then_cascade_keeps_both(tmp_path: Path) -> None:
@@ -75,3 +86,40 @@ def test_read_without_cascade_block(tmp_path: Path) -> None:
     path = tmp_path / "detection.json"
     detection_config.write_settings(path, _NAMES, _GFLOPS)
     assert detection_config.read(path).cascade is None
+
+
+def test_cascade_test_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "detection.json"
+    detection_config.write_settings(path, _NAMES, _GFLOPS)
+    _write_cascade(path)
+    assert detection_config.read(path).cascade.test is None  # type: ignore[union-attr]
+    detection_config.write_cascade_test(path, _TEST)
+    cascade = detection_config.read(path).cascade
+    assert cascade is not None
+    assert cascade.test == _TEST
+
+
+def test_write_cascade_test_keeps_threshold_and_settings(tmp_path: Path) -> None:
+    path = tmp_path / "detection.json"
+    detection_config.write_settings(path, _NAMES, _GFLOPS)
+    _write_cascade(path)
+    before = json.loads(path.read_text())
+    detection_config.write_cascade_test(path, _TEST)
+    after = json.loads(path.read_text())
+    assert after["cascade"].pop("test")["n_images"] == 500
+    assert after == before
+
+
+def test_write_cascade_test_requires_cascade_block(tmp_path: Path) -> None:
+    path = tmp_path / "detection.json"
+    detection_config.write_settings(path, _NAMES, _GFLOPS)
+    with pytest.raises(RuntimeError, match="no cascade block"):
+        detection_config.write_cascade_test(path, _TEST)
+
+
+def test_write_cascade_drops_stale_test(tmp_path: Path) -> None:
+    path = tmp_path / "detection.json"
+    _write_cascade(path)
+    detection_config.write_cascade_test(path, _TEST)
+    _write_cascade(path)
+    assert "test" not in json.loads(path.read_text())["cascade"]

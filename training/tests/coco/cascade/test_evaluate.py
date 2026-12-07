@@ -41,6 +41,15 @@ def test_policy_math_on_hand_built_frame() -> None:
         assert interval.ci_low <= interval.mean <= interval.ci_high
 
 
+def test_cascade_test_carries_report_figures() -> None:
+    report = evaluate(_frame(), threshold=0.5)
+    test = evaluate_module.cascade_test(report)
+    assert test.accuracy_given_up == report.given_up.mean
+    assert (test.ci_low, test.ci_high) == (report.given_up.ci_low, report.given_up.ci_high)
+    assert test.calls_avoided_share == pytest.approx(0.5)
+    assert test.n_images == 4
+
+
 def test_threshold_extremes() -> None:
     everything = evaluate(_frame(), threshold=2.0)
     nothing = evaluate(_frame(), threshold=0.1)  # smallest score: nothing is below it

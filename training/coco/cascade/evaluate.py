@@ -136,6 +136,16 @@ def tracked_metrics(report: Report) -> dict[str, float]:
     }
 
 
+def cascade_test(report: Report) -> detection_config.CascadeTest:
+    return detection_config.CascadeTest(
+        accuracy_given_up=report.given_up.mean,
+        ci_low=report.given_up.ci_low,
+        ci_high=report.given_up.ci_high,
+        calls_avoided_share=report.calls_avoided_share,
+        n_images=report.n_images,
+    )
+
+
 def main() -> None:
     settings = detection_config.read(config.DETECTION_CONFIG_PATH)
     block = settings.cascade
@@ -147,6 +157,7 @@ def main() -> None:
     test = read_records(get_engine(), TEST_SPLIT)
     report = evaluate(test, block.threshold)
     print(format_report(report, block))
+    detection_config.write_cascade_test(config.DETECTION_CONFIG_PATH, cascade_test(report))
 
     params = {
         "threshold": block.threshold,

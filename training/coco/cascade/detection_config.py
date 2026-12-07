@@ -22,6 +22,17 @@ _CASCADE_KEY = "cascade"
 
 
 @dataclass(frozen=True)
+class CascadeTest:
+    """Test-split result; `accuracy_given_up` is always-server minus cascade accuracy."""
+
+    accuracy_given_up: float
+    ci_low: float
+    ci_high: float
+    calls_avoided_share: float
+    n_images: int
+
+
+@dataclass(frozen=True)
 class CascadeBlock:
     threshold: float
     rule: str
@@ -30,6 +41,7 @@ class CascadeBlock:
     split_seed: int
     chosen_on: date
     validation_auc: float
+    test: CascadeTest | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +104,22 @@ def write_cascade(
     _dump(path, document)
 
 
+def write_cascade_test(path: Path, test: CascadeTest) -> None:
+    """Add the test-split figure to the existing `cascade` block."""
+    document = _load_raw(path)
+    block = document.get(_CASCADE_KEY)
+    if block is None:
+        raise RuntimeError(f"{path} has no cascade block: run python -m coco.cascade.tune first")
+    block["test"] = {
+        "accuracy_given_up": test.accuracy_given_up,
+        "ci_low": test.ci_low,
+        "ci_high": test.ci_high,
+        "calls_avoided_share": test.calls_avoided_share,
+        "n_images": test.n_images,
+    }
+    _dump(path, document)
+
+
 def read(path: Path) -> DetectionConfig:
     """Parse the file; `cascade` is None until the threshold has been chosen."""
     document = json.loads(path.read_text())
@@ -112,6 +140,7 @@ def read(path: Path) -> DetectionConfig:
 
 
 def _parse_cascade(block: dict[str, Any]) -> CascadeBlock:
+    test = block.get("test")
     return CascadeBlock(
         threshold=block["threshold"],
         rule=block["rule"],
@@ -120,6 +149,7 @@ def _parse_cascade(block: dict[str, Any]) -> CascadeBlock:
         split_seed=block["split_seed"],
         chosen_on=date.fromisoformat(block["chosen_on"]),
         validation_auc=block["validation_auc"],
+        test=None if test is None else CascadeTest(**test),
     )
 
 

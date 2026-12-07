@@ -1,0 +1,86 @@
+# Progress — 06 detection app
+
+## Task 1 — Test-set figure in `detection.json`
+- Status: completed
+- Started: 2026-12-06 20:13:38
+- Completed: 2026-12-06 20:14:49
+- Notes: 62 cascade tests pass; mypy 9 pre-existing.
+
+## Task 2 — Samples: 640 long side, upright
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 3 — Parity fixture generator
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 4 — Run the data steps (needs Postgres)
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 5 — `detection_scans` model and migration 0008
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 6 — `POST /detection-scans`
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 7 — Server integration test
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 8 — App test runner, config and cascade rule
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 9 — Letterbox, postprocess and sample accuracy
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 10 — Session summary and the scan record
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 11 — Native phone path and sources
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 12 — Scan orchestration and its integration test
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 13 — The detection app UI, and removing the bird app
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
+## Task 14 — Regression test run
+- Status: not started
+- Started: —
+- Completed: —
+- Notes: —
+
