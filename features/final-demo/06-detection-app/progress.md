@@ -49,10 +49,10 @@
 - Notes: 15 jest tests pass; tsc clean. tsconfig.json also edited (types: [jest]) — TS 6 defaults types to empty.
 
 ## Task 9 — Letterbox, postprocess and sample accuracy
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:23:01
+- Completed: 2026-12-06 20:24:46
+- Notes: 94 jest tests pass; all 24 fixtures match.
 
 ## Task 10 — Session summary and the scan record
 - Status: not started

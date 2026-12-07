@@ -33,3 +33,7 @@
 - `npx expo install jest-expo jest @types/jest -- --save-dev` still put all three in `dependencies`; moved them to `devDependencies` by hand and re-synced the lockfile with `npm install --package-lock-only`. Installed: jest ~29.7.0, jest-expo ~57.0.6, @types/jest 29.5.14.
 - TypeScript 6 defaults `types` to empty, so `@types/jest` globals (`it`, `expect`, `jest`) are not found until `"types": ["jest"]` is added to `app/tsconfig.json` (a file outside the task list, needed for `tsc --noEmit` to pass).
 - Testing the load-time validation: `jest.resetModules()` + `jest.doMock` of the JSON, then `require` the module inside `expect(() => ...).toThrow`.
+
+## Task 9: letterbox / postprocess
+- ultralytics NMS compares only same-class pairs equivalently to the class*7680 box offset, so postprocess skips the offset. Math.round(-0.1) is -0, which fails toEqual against 0; normalise with + 0.
+- App has no lint script; gate is npm test + tsc. Running prettier over tests/services/*.test.ts reformats other tasks' files; format only your own files (--single-quote --print-width 100).
