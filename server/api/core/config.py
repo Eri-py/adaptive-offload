@@ -23,6 +23,8 @@ class Settings:
 
     detection_weights: Path
     detection_config: Path
+    calibration_manifest: Path
+    calibration_images_dir: Path
 
 
 def load_settings() -> Settings:
@@ -36,5 +38,14 @@ def load_settings() -> Settings:
         ),
         detection_config=Path(
             os.environ.get("DETECTION_CONFIG", str(_REPO_ROOT / "app/assets/models/detection.json"))
+        ),
+        calibration_manifest=Path(
+            os.environ.get(
+                "CALIBRATION_MANIFEST",
+                str(_REPO_ROOT / "training/data/coco/calibration-manifest.json"),
+            )
+        ),
+        calibration_images_dir=Path(
+            os.environ.get("CALIBRATION_IMAGES_DIR", str(_REPO_ROOT / "training/data/coco/val2017"))
         ),
     )

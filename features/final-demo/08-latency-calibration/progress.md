@@ -19,9 +19,9 @@
 - Notes: Real run wrote 2014 test images to training/data/coco/calibration-manifest.json.
 
 ## Task 4 — Server calibration image endpoints
-- Status: not started
-- Started: —
-- Completed: —
+- Status: completed
+- Started: 2026-12-07 02:15:12
+- Completed: 2026-12-07 02:16:12
 - Notes: —
 
 ## Task 5 — Round-trip model and reworked network estimate (app)

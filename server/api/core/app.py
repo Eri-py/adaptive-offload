@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from torch import nn
 from ultralytics.utils import nms
 
-from api.controller import detection, detection_scans, health
+from api.controller import calibration, detection, detection_scans, health
 from api.core.config import load_settings
 from api.services.detection.model import (
     DetectionConfig,
@@ -54,6 +54,7 @@ def create_app(load_resources: bool = True) -> FastAPI:
     """Builds the app; tests pass load_resources=False and inject stubs instead."""
     app = FastAPI(lifespan=_load_resources if load_resources else _no_resources)
     app.include_router(health.router)
+    app.include_router(calibration.router)
     app.include_router(detection.router)
     app.include_router(detection_scans.router)
     return app

@@ -11,3 +11,7 @@
 ## Task 3 — calibration manifest
 - `build_manifest` still opens each eligible file for width/height (via `build_entry`), so its tests write tiny PIL JPEGs into `tmp_path`; ground truth is synthetic, no COCO needed.
 - Real run: 2014 eligible test images written to `training/data/coco/calibration-manifest.json` (gitignored).
+
+## Task 4 — calibration endpoints
+- Manifest cache is `functools.cache` on `load_manifest(path)`: exceptions are not cached, so creating the manifest after server start works without a restart. Cache is keyed by path, so env-var changes in tests pick up a different entry.
+- The provider `get_calibration_manifest` reads `load_settings()` per request (env-driven); controller tests override it with a tmp-path manifest, and the "no manifest" test uses monkeypatched `CALIBRATION_MANIFEST` instead.
