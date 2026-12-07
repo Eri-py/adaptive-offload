@@ -55,10 +55,10 @@
 - Notes: 94 jest tests pass; all 24 fixtures match.
 
 ## Task 10 — Session summary and the scan record
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:24:46
+- Completed: 2026-12-06 20:26:22
+- Notes: 107 jest tests pass.
 
 ## Task 11 — Native phone path and sources
 - Status: not started

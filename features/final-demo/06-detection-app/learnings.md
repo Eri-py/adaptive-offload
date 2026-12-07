@@ -37,3 +37,9 @@
 ## Task 9: letterbox / postprocess
 - ultralytics NMS compares only same-class pairs equivalently to the class*7680 box offset, so postprocess skips the offset. Math.round(-0.1) is -0, which fails toEqual against 0; normalise with + 0.
 - App has no lint script; gate is npm test + tsc. Running prettier over tests/services/*.test.ts reformats other tasks' files; format only your own files (--single-quote --print-width 100).
+
+## Task 10 — Session summary and scan record
+- `ScanOutcome` carries `path`/`reason` already final (incl. `server_failed`); `phone_ms` is derived by `phoneMsOf(phone)` (decode+model+postprocess) rather than stored, so the record and the summary cannot disagree.
+- "Server call avoided" = path is not `server` and reason is not `server_failed` (a failed escalation did ask the server). Compute saved, GFLOPs avoided, photos not uploaded and round-trips skipped all use that set; the compute median pools every measured server run (escalation and other-path).
+- `other_path_recorded` is true only when a server run with role `other_path` exists; a failed other-path run sets `other_path_failure` with `server: null`.
+- `missed` reports `{objects, known, samples}`; the footnote's total scan count is `scanCount`.
