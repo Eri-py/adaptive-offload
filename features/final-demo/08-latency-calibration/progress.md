@@ -37,9 +37,9 @@
 - Notes: Also touched useNetworkMonitor.ts (fitScans), DetectScreen.tsx (modelStatus prop), explain/sessionSummary tests fixtures; explain.ts/sessionSummary.ts needed no change.
 
 ## Task 7 — Calibration client and pure run loop
-- Status: not started
-- Started: —
-- Completed: —
+- Status: completed
+- Started: 2026-12-07 02:18:49
+- Completed: 2026-12-07 02:20:10
 - Notes: —
 
 ## Task 8 — Calibration UI and wiring

@@ -27,3 +27,8 @@
 - explain.ts and sessionSummary.ts key on `outcome.known`/`found`, not `photoSource`, so a calibration photo (non-null `sample`) already scores like a sample; no change was needed there.
 - The app has no `lint` script and no prettier config; format with `npx prettier --single-quote --print-width 100`. Plain `prettier --write` reformats whole files.
 - `ModelStatus` 'fitted' now carries `fitScans` so Settings can show "Fitted model · N scans".
+
+## Task 7
+- `app` has no `lint` script and no eslint config (ESLint 9 rejects .eslintrc); the app quality gate is `npx tsc --noEmit` + jest + prettier.
+- `runCalibration` takes an optional `now` dep and a `wait` that resolves (never throws) on abort; the countdown slices the wait into 250 ms ticks so progress shows `waitLeftMs` and a stop request lands within a tick.
+- `fetchCalibrationPhoto` saves bytes to `Paths.cache/calibration-<index>.jpg` via `File.create({overwrite:true})` + `write(bytes)`; not exercised by Jest (native import), needs a device check.
