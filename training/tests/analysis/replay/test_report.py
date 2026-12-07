@@ -1,0 +1,123 @@
+"""Tests for the cascade-replay report and figure."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from analysis.replay.replay import (
+    BUDGETS_MS,
+    SKIPPED_REASON,
+    ReplayResults,
+    RoundTripModel,
+    compute_replay,
+)
+from analysis.replay.report import (
+    FIGURE_FILE,
+    NO_BUDGET,
+    REPORT_FILE,
+    build_report,
+    render_figure,
+    save_figure,
+)
+
+RESAMPLES = 50
+FIRST, LAST = "2026-11-01T10:00:00", "2026-11-20T18:00:00"
+MODEL = RoundTripModel(intercept_ms=50.0, ping_ms=1.0, upload_kb=0.5, idle_s=2.0)
+
+
+def _scans(count: int = 50) -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    return pd.DataFrame(
+        {
+            "image_score": rng.uniform(0, 1, count),
+            "threshold": 0.5,
+            "phone_ms": rng.uniform(60, 200, count),
+            "predicted_round_trip_ms": rng.uniform(100, 400, count),
+            "server_round_trip_ms": rng.uniform(100, 500, count),
+            "phone_found": rng.integers(0, 3, count).astype(float),
+            "server_found": rng.integers(2, 5, count).astype(float),
+            "known_objects": 4.0,
+            "ping_ms": 50.0,
+            "payload_bytes": 100_000.0,
+            "idle_ms": 2_000.0,
+        }
+    )
+
+
+def _results(model: RoundTripModel | None = MODEL) -> ReplayResults:
+    return compute_replay(_scans(), model, RESAMPLES)
+
+
+def test_every_section_heading_is_present() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    for heading in (
+        "## Scans",
+        "## Replay by budget",
+        "## Baselines",
+        "## Estimator comparison on held-out scans",
+        "## Caveats",
+        "## Regenerate",
+    ):
+        assert heading in text
+    assert FIRST in text and LAST in text
+
+
+def test_one_row_per_budget_with_no_budget_last() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    section = text.split("## Replay by budget")[1].split("## Baselines")[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ") and "---" not in line]
+    body = rows[1:]  # drop the header
+    assert len(body) == len(BUDGETS_MS)
+    assert body[-1].startswith(f"| {NO_BUDGET} ")
+    assert body[0].startswith("| 300 ms ")
+    assert "—" in body[-1]  # no budget has no budget-met value
+
+
+def test_caveats_appear() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    assert "every unsure scan offloaded" in text
+    assert "one network" in text
+    assert "other 80%" in text
+
+
+def test_comparison_lists_both_estimators() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    assert "### Recorded estimate" in text
+    assert "### Fitted model" in text
+
+
+def test_skipped_comparison_shows_its_reason() -> None:
+    text = build_report(_results(None), FIRST, LAST)
+    assert f"Skipped: {SKIPPED_REASON}." in text
+    assert "### Fitted model" not in text
+
+
+def test_figure_renders_and_saves_png(tmp_path: Path) -> None:
+    path = tmp_path / FIGURE_FILE
+    save_figure(render_figure(_results()), path)
+    assert path.read_bytes().startswith(b"\x89PNG")
+
+
+def test_two_renders_are_byte_identical(tmp_path: Path) -> None:
+    pngs = []
+    texts = []
+    for name in ("a", "b"):
+        results = _results()
+        texts.append(build_report(results, FIRST, LAST))
+        path = tmp_path / f"{name}.png"
+        save_figure(render_figure(results), path)
+        pngs.append(path.read_bytes())
+    assert texts[0] == texts[1]
+    assert pngs[0] == pngs[1]
+
+
+def test_report_file_name() -> None:
+    assert REPORT_FILE == "cascade-replay.md"
+    assert FIGURE_FILE == "cascade-replay.png"
+
+
+@pytest.mark.parametrize("model", [MODEL, None])
+def test_report_ends_with_regenerate_command(model: RoundTripModel | None) -> None:
+    assert "python -m analysis.replay.run" in build_report(_results(model), FIRST, LAST)

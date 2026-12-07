@@ -7,14 +7,14 @@
 - Notes: 32 tests; reuses TooFewScansError from analysis.latency.fit
 
 ## Task 2 — Findings report and figure
-- Status: in progress
+- Status: completed
 - Started: 2026-12-07 17:57:29
-- Completed: —
-- Notes: —
+- Completed: 2026-12-07 17:58:26
+- Notes: 9 tests; build_report takes the scan time range as extra arguments
 
 ## Task 3 — Command and integration test
-- Status: not started
-- Started: —
+- Status: in progress
+- Started: 2026-12-07 17:58:26
 - Completed: —
 - Notes: —
 
