@@ -8,7 +8,7 @@ from sqlalchemy import Engine
 from coco.cascade import config
 from coco.cascade.evaluate import evaluate
 from coco.cascade.store import ImageRecord, write_records
-from coco.cascade.tune import _pick, choose_threshold, load_validation
+from coco.cascade.tune import Choice, _pick, choose_threshold, load_validation, tracked_metrics
 
 
 def _frame(rows: list[tuple[float, float, float]]) -> pd.DataFrame:
@@ -145,3 +145,22 @@ def test_loader_ignores_perturbed_test_rows(postgres_engine: Engine) -> None:
 
     assert after == before
     assert after.n_images == 3
+
+
+def test_tracked_metrics_carry_every_choice_field() -> None:
+    choice = Choice(0.5, 0.4, 0.9, 0.6, 0.95, 0.7, 10)
+
+    assert tracked_metrics(choice) == {
+        "validation_threshold": 0.5,
+        "validation_escalation_share": 0.4,
+        "validation_accuracy_local": 0.6,
+        "validation_accuracy_server": 0.95,
+        "validation_accuracy_cascade": 0.9,
+        "validation_auc": 0.7,
+    }
+
+
+def test_tracked_metrics_omit_an_undefined_auc() -> None:
+    choice = Choice(0.5, 0.4, 0.9, 0.6, 0.95, None, 10)
+
+    assert "validation_auc" not in tracked_metrics(choice)

@@ -20,8 +20,10 @@ from sqlalchemy import Engine
 
 from coco.cascade import config, detection_config
 from coco.cascade.store import read_records
+from shared import tracking
 
 VALIDATION_SPLIT = "validation"
+EXPERIMENT_NAME = "detection-cascade"
 
 _PHONE_SCORE = f"{config.PHONE_MODEL_NAME}_image_score"
 _PHONE_ACCURACY = f"{config.PHONE_MODEL_NAME}_accuracy"
@@ -118,6 +120,20 @@ def format_report(choice: Choice) -> str:
     )
 
 
+def tracked_metrics(choice: Choice) -> dict[str, float]:
+    """The `Choice` fields as MLflow metrics; the AUC is omitted when it is undefined."""
+    metrics = {
+        "validation_threshold": choice.threshold,
+        "validation_escalation_share": choice.escalation_share,
+        "validation_accuracy_local": choice.local_accuracy,
+        "validation_accuracy_server": choice.server_accuracy,
+        "validation_accuracy_cascade": choice.cascade_accuracy,
+    }
+    if choice.validation_auc is not None:
+        metrics["validation_auc"] = choice.validation_auc
+    return metrics
+
+
 def main() -> None:
     load_dotenv(config.COCO_DIR.parents[1] / ".env")
     validation = load_validation(get_engine())
@@ -133,6 +149,15 @@ def main() -> None:
         validation_auc=choice.validation_auc,
     )
     print(format_report(choice))
+
+    params = {
+        "tolerance": config.ACCURACY_TOLERANCE,
+        "seed": config.SPLIT_SEED,
+        "chosen_on": date.today().isoformat(),
+        "n_validation_images": choice.n_images,
+    }
+    with tracking.run("cascade-tune", params, experiment=EXPERIMENT_NAME) as handle:
+        tracking.log_metrics(handle, tracked_metrics(choice))
 
 
 if __name__ == "__main__":
