@@ -1,5 +1,8 @@
 """Bundles a fixed set of test-half photos, with ground truth, for the app's demo.
 
+Only photos whose long side is `config.INPUT_SIZE` and whose EXIF orientation is absent or 1 are
+eligible, so on the phone the letterbox only pads (gain 1) and the file can be sent byte for byte.
+
 The pick sees only image ids and the phone's `image_score`, never accuracy: half the photos score
 at or above the frozen threshold (the phone would answer) and half below (it would escalate), so
 both paths show up without anyone choosing photos that flatter either model.
@@ -26,6 +29,12 @@ TEST_SPLIT = "test"
 SAMPLES_FILE = "samples.json"
 
 _PHONE_SCORE = f"{config.PHONE_MODEL_NAME}_image_score"
+_EXIF_ORIENTATION_TAG = 274
+
+
+def eligible(width: int, height: int, orientation: int | None) -> bool:
+    """True if the long side is `config.INPUT_SIZE` and the EXIF orientation is absent or 1."""
+    return max(width, height) == config.INPUT_SIZE and orientation in (None, 1)
 
 
 def select_samples(
@@ -104,6 +113,13 @@ def _draw(rng: np.random.Generator, pool: list[int], k: int) -> list[int]:
     return [int(i) for i in rng.choice(pool, size=k, replace=False)]
 
 
+def _is_eligible_file(path: Path) -> bool:
+    with Image.open(path) as image:
+        width, height = image.size
+        orientation = image.getexif().get(_EXIF_ORIENTATION_TAG)
+    return eligible(width, height, orientation)
+
+
 def main() -> None:
     load_dotenv(config.COCO_DIR.parents[1] / ".env")
     settings = detection_config.read(config.DETECTION_CONFIG_PATH)
@@ -113,7 +129,9 @@ def main() -> None:
         )
     test = read_records(get_engine(), TEST_SPLIT)[["image_id", _PHONE_SCORE]]
     scores = {int(i): float(s) for i, s in zip(test["image_id"], test[_PHONE_SCORE], strict=True)}
-    chosen = select_samples(list(scores), scores, settings.cascade.threshold)
+    usable = [i for i in scores if _is_eligible_file(config.IMAGES_DIR / f"{i:012d}.jpg")]
+    print(f"{len(usable)} of {len(scores)} test images are {config.INPUT_SIZE} px and upright")
+    chosen = select_samples(usable, scores, settings.cascade.threshold)
 
     ground_truth = load_ground_truth(config.ANNOTATIONS_PATH)
     check_class_names({i: ground_truth.get(i, []) for i in chosen}, settings.class_names)

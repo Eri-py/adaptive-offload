@@ -8,6 +8,7 @@ import pytest
 from coco.cascade.samples import (
     build_entry,
     check_class_names,
+    eligible,
     select_samples,
     write_samples,
 )
@@ -77,3 +78,17 @@ def test_write_samples_copies_bytes_and_removes_stale(tmp_path: Path) -> None:
     text = (out / "samples.json").read_text()
     assert text.endswith("\n")
     assert json.loads(text)[0]["ground_truth"] == [{"class_name": "cat", "box": [1, 2, 3, 4]}]
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "orientation", "expected"),
+    [
+        (640, 428, None, True),
+        (428, 640, 1, True),
+        (500, 375, None, False),
+        (612, 612, None, False),
+        (640, 480, 6, False),
+    ],
+)
+def test_eligible(width: int, height: int, orientation: int | None, expected: bool) -> None:
+    assert eligible(width, height, orientation) is expected

@@ -7,10 +7,10 @@
 - Notes: 62 cascade tests pass; mypy 9 pre-existing.
 
 ## Task 2 — Samples: 640 long side, upright
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 20:14:49
+- Completed: 2026-12-06 20:15:22
+- Notes: 10 sample tests pass.
 
 ## Task 3 — Parity fixture generator
 - Status: not started
