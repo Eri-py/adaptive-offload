@@ -39,3 +39,8 @@
 - Distinct candidates always have distinct escalation counts, so the "ties go to the higher t" rule is only exercised through the `_pick` helper (tested directly); it is kept as the explicit selection rule.
 - The AUC is `None` when "phone >= server" has a single class; `main()` raises in that case rather than writing NaN into the JSON.
 - `load_validation(engine)` reads only the `validation` split; the perturbed-test-rows test runs it against the ephemeral DB. `main()` not run (Task 11).
+
+## Task 7 — evaluate.py
+- `tune.py` exposes no "cascade accuracy at threshold" helper (it uses prefix sums over all candidates), so `evaluate` applies the rule directly (`score < threshold` escalates, via `np.where`). Both must keep the strict-less-than convention.
+- `bootstrap_mean_difference` doubles as a CI-of-the-mean for a single policy (pass the accuracies as `diff`); the fixed seed means all four intervals use the same resamples, so they are paired.
+- Printed report has no timestamp, only `chosen_on` from the config, so reruns diff clean.

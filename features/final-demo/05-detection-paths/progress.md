@@ -37,10 +37,10 @@
 - Notes: Escalate-all candidate is nextafter(max) so JSON stays finite; main raises if AUC undefined.
 
 ## Task 7 — Score the frozen threshold on test
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:36:36
+- Completed: 2026-12-06 19:37:44
+- Notes: evaluate applies the escalate-when-score<threshold rule itself; must stay in step with tune.
 
 ## Task 8 — Bundle the sample photos
 - Status: not started
