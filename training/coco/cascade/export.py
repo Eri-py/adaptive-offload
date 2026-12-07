@@ -45,7 +45,7 @@ class ParityReport:
         return (
             f"{self.num_images} images, {self.num_detections} detections >= {MATCH_CONFIDENCE}, "
             f"{self.num_unmatched} unmatched at IoU >= {MIN_MATCH_IOU}, "
-            f"worst image_score drift {self.max_score_drift:.5f}"
+            f"worst image_score drift {self.max_score_drift:.2e}"
         )
 
 
