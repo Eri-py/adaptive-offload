@@ -26,7 +26,7 @@ export interface SettingsSheetProps {
   onBudgetChange: (budgetMs: Budget) => void;
   budgetSaveError: string | null;
   // Read at render, and again each second while open, so the estimate's age counts up.
-  getEstimate: () => NetworkEstimate;
+  getEstimate: (payloadBytes: number | null) => NetworkEstimate;
   health: UseServerHealth;
   server: UseServerSettings;
   recordOtherPath: boolean;
@@ -64,7 +64,7 @@ export default function SettingsSheet({
     return () => clearInterval(timer);
   }, [visible]);
 
-  const estimate = getEstimate();
+  const estimate = getEstimate(null);
   const selectedPreset = BUDGET_PRESETS.find((p) => p.budgetMs === budgetMs) ?? BUDGET_PRESETS[1];
   const healthTone =
     health.status === 'reachable' ? 'good' : health.status === 'unreachable' ? 'bad' : 'neutral';

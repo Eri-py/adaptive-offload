@@ -15,3 +15,10 @@
 ## Task 4 — calibration endpoints
 - Manifest cache is `functools.cache` on `load_manifest(path)`: exceptions are not cached, so creating the manifest after server start works without a restart. Cache is keyed by path, so env-var changes in tests pick up a different entry.
 - The provider `get_calibration_manifest` reads `load_settings()` per request (env-driven); controller tests override it with a tmp-path manifest, and the "no manifest" test uses monkeypatched `CALIBRATION_MANIFEST` instead.
+
+## Task 5
+- `app/package.json` has no `lint` script; the app gate is `npx tsc --noEmit` plus `npx jest`.
+- `useNetworkMonitor` loads the model asset via `require` at module load (parsed once); a null/invalid asset yields `modelStatus: fallback` with a reason, never a crash.
+- `lastRequestAtMs()` is set inside `request()` right after `fetch` is dispatched, so health probes and scan posts both count as requests (idle is measured from either).
+- Model path needs at least one probe (latest probe = ping); with a model but no probe the estimate falls back. A missing last-request time is treated as idle 0 in the model.
+- `SettingsSheet.tsx` (not in the task's Files list) needed a one-line change, `getEstimate(null)`, to keep compiling.

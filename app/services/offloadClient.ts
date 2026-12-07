@@ -37,6 +37,13 @@ async function detailOf(response: Response): Promise<string> {
   return response.statusText || `HTTP ${response.status}`;
 }
 
+let lastRequestAt: number | null = null;
+
+// performance.now() when the latest request of any kind was dispatched; null before the first.
+export function lastRequestAtMs(): number | null {
+  return lastRequestAt;
+}
+
 // Runs one request with a timeout; the timer is always cleared so it cannot fire late.
 export async function request(
   path: string,
@@ -60,6 +67,7 @@ export async function request(
   const startedAt = performance.now();
   try {
     const pending = fetch(`${baseUrl}${path}`, { ...init, signal: controller.signal });
+    lastRequestAt = performance.now();
     onDispatched?.();
     const response = await pending;
     if (!response.ok) {

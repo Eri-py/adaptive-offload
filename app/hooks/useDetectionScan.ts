@@ -44,7 +44,7 @@ export type UseDetectionScan = DetectionScanState & {
 };
 
 export type UseDetectionScanInputs = {
-  getEstimate: () => NetworkEstimate;
+  getEstimate: (payloadBytes: number | null) => NetworkEstimate;
   recordOffload: (roundTripMs: number) => void;
   // Called once with each completed outcome (the session collects them).
   onOutcome: (outcome: ScanOutcome) => void;

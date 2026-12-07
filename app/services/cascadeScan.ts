@@ -30,7 +30,7 @@ export type ShownAnswer = {
 export type CascadeDeps = {
   detectOnPhone: (bytes: Uint8Array) => Promise<LocalDetection>;
   detectOnServer: (bytes: Uint8Array) => Promise<ClientResult<DetectOutcome>>;
-  getEstimate: () => NetworkEstimate;
+  getEstimate: (payloadBytes: number | null) => NetworkEstimate;
   recordOffload: (roundTripMs: number) => void;
   now: () => number;
   onAnswer: (answer: ShownAnswer) => void;
@@ -103,7 +103,7 @@ export async function runCascadeScan(
   // Read once, before the phone runs; the decision below uses this same snapshot.
   let estimate: NetworkEstimate;
   try {
-    estimate = deps.getEstimate();
+    estimate = deps.getEstimate(prepared.byteCount);
   } catch (error) {
     return { ok: false, error: `Network estimate unavailable: ${errorText(error)}` };
   }

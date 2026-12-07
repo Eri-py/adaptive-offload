@@ -25,10 +25,10 @@
 - Notes: —
 
 ## Task 5 — Round-trip model and reworked network estimate (app)
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:16:12
+- Completed: 2026-12-07 02:17:38
+- Notes: SettingsSheet.tsx touched to keep compiling (getEstimate(null)).
 
 ## Task 6 — Record estimate inputs; calibration source; Settings Network rows
 - Status: not started
