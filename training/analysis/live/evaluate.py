@@ -14,7 +14,12 @@ from dotenv import load_dotenv
 from sqlalchemy import Engine
 
 from analysis.live.figures import render_figures, save_figures
-from analysis.live.metrics import DEFAULT_RESAMPLES, compute_metrics
+from analysis.live.metrics import (
+    DEFAULT_RESAMPLES,
+    calibration_accuracy,
+    compute_metrics,
+    split_calibration,
+)
 from analysis.live.records import read_scans
 from analysis.live.report import build_report
 from analysis.live.windows import label_scans, load_windows
@@ -34,10 +39,18 @@ def run(
 ) -> None:
     """Label, compute and render everything, then write the PNGs and the findings file."""
     windows = load_windows(windows_path)
-    labelled, excluded = label_scans(read_scans(engine), windows)
+    calibration_rows, scans = split_calibration(read_scans(engine))
+    labelled, excluded = label_scans(scans, windows)
+    calibration = calibration_accuracy(calibration_rows, resamples=resamples)
     metrics = compute_metrics(labelled, resamples=resamples, conditions=[w.label for w in windows])
     figures = render_figures(labelled, metrics)
-    text = build_report(windows, metrics, analysed=len(labelled), excluded=excluded)
+    text = build_report(
+        windows,
+        metrics,
+        analysed=len(labelled),
+        excluded=excluded,
+        calibration=calibration,
+    )
     save_figures(figures, out_dir)
     (out_dir / REPORT_FILE).write_text(text)
 

@@ -18,6 +18,7 @@ from analysis.live.metrics import (
     OVERALL,
     PATHS,
     STAGE_COLUMNS,
+    CalibrationAccuracy,
     ComputeSaved,
     Interval,
     LiveMetrics,
@@ -287,6 +288,42 @@ def _prediction_section(metrics: LiveMetrics) -> list[str]:
     ]
 
 
+def _calibration_section(calibration: CalibrationAccuracy | None) -> list[str]:
+    intro = [
+        "## Calibration accuracy",
+        "",
+        "Calibration scans are left out of every other result. Objects found out of known "
+        "objects, over calibration scans with a server run and at least one known object.",
+        "",
+    ]
+    if calibration is None:
+        return [*intro, f"{NO_DATA}: no usable calibration scans.", ""]
+    rows = [
+        [
+            model,
+            f"{found} of {calibration.known_objects}",
+            _pct(share),
+            _interval(interval, "%"),
+        ]
+        for model, found, share, interval in (
+            ("phone", calibration.phone_found, calibration.phone_share, calibration.phone_share_ci),
+            (
+                "server",
+                calibration.server_found,
+                calibration.server_share,
+                calibration.server_share_ci,
+            ),
+        )
+    ]
+    return [
+        *intro,
+        f"Calibration scans used: {calibration.n}.",
+        "",
+        *_table(["model", "found", "share of known", "interval"], rows),
+        "",
+    ]
+
+
 def _regenerate_section() -> list[str]:
     return [
         "## Regenerate",
@@ -302,8 +339,17 @@ def _regenerate_section() -> list[str]:
     ]
 
 
-def build_report(windows: list[Window], metrics: LiveMetrics, analysed: int, excluded: int) -> str:
-    """The findings markdown for the labelled scans and their metrics."""
+def build_report(
+    windows: list[Window],
+    metrics: LiveMetrics,
+    analysed: int,
+    excluded: int,
+    calibration: CalibrationAccuracy | None = None,
+) -> str:
+    """The findings markdown for the labelled scans and their metrics.
+
+    `calibration` is the separate calibration-scan accuracy; None renders "no data".
+    """
     lines = ["# Live evaluation", ""]
     lines += _windows_section(windows, analysed, excluded)
     if analysed == 0:
@@ -315,5 +361,6 @@ def build_report(windows: list[Window], metrics: LiveMetrics, analysed: int, exc
         lines += _accuracy_section(metrics)
         lines += _compute_section(metrics)
         lines += _prediction_section(metrics)
+    lines += _calibration_section(calibration)
     lines += _regenerate_section()
     return "\n".join(lines)

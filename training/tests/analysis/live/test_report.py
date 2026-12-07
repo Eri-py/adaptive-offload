@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pandas as pd
 
 from analysis.live.figures import FIGURE_FILES
-from analysis.live.metrics import compute_metrics
+from analysis.live.metrics import calibration_accuracy, compute_metrics, split_calibration
 from analysis.live.report import build_report
 from analysis.live.windows import Window
 from tests.analysis.live.test_figures import _full_frame
@@ -81,3 +81,39 @@ def test_report_states_definitions_and_sample_counts() -> None:
 
 def _section_after(text: str, heading: str) -> str:
     return text.partition(heading)[2].split("\n## ", 1)[0]
+
+
+def test_report_has_a_calibration_section_with_its_own_numbers() -> None:
+    calibration_rows = pd.DataFrame(
+        [
+            {
+                "photo_source": "calibration",
+                "phone_found": 1,
+                "server_found": 3,
+                "known_objects": 4,
+            },
+            {
+                "photo_source": "calibration",
+                "phone_found": 2,
+                "server_found": 2,
+                "known_objects": 4,
+            },
+        ]
+    )
+    calibration = calibration_accuracy(split_calibration(calibration_rows)[0], resamples=RESAMPLES)
+    df = _full_frame()
+    metrics = compute_metrics(df, resamples=RESAMPLES)
+
+    text = build_report(WINDOWS, metrics, analysed=len(df), excluded=0, calibration=calibration)
+
+    assert "## Calibration accuracy" in text
+    assert "Calibration scans used: 2." in text
+    assert "| phone | 3 of 8 | 37.5% | [" in text
+    assert "| server | 5 of 8 | 62.5% | [" in text
+
+
+def test_report_says_no_data_for_calibration_when_there_is_none() -> None:
+    text = _report(_full_frame())
+
+    assert "## Calibration accuracy" in text
+    assert "no data: no usable calibration scans." in text

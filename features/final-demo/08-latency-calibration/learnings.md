@@ -44,3 +44,7 @@
 - `fitted_at` is the last *fit* row's `recorded_at` (not the newest overall row), so reruns on unchanged data are byte-identical; the asset also carries a `test` block (model/baseline error stats) that `parseRoundTripModel` ignores.
 - `run()` computes and renders everything before creating any directory or file, so the < 30 refusal leaves the output location untouched.
 - The shell has no `python` outside the venv: `source .venv/bin/activate` before ad-hoc scripts.
+
+## Task 10 — live evaluation excludes calibration scans
+- `split_calibration` (metrics.py) runs right after `read_scans` and before `label_scans`, so calibration rows are never labelled nor counted as excluded. `calibration_accuracy` is not per-condition (calibration scans are not windowed); `build_report` takes it as an optional `calibration=None` argument and always renders the "Calibration accuracy" section ("no data" when None).
+- Best end-to-end check of exclusion: run `evaluate.run` before and after inserting calibration rows and assert the report is identical once the calibration section is removed.

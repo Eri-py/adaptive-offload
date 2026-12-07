@@ -10,8 +10,10 @@ from analysis.live.metrics import (
     ALL_PATHS,
     OVERALL,
     bootstrap_ci,
+    calibration_accuracy,
     compute_metrics,
     latency,
+    split_calibration,
 )
 
 RESAMPLES = 300
@@ -354,3 +356,48 @@ def test_intervals_are_the_same_for_the_same_rows_once_sorted() -> None:
     ]
 
     assert first == second
+
+
+def _calibration(**fields: Any) -> dict[str, Any]:
+    return _scan("wifi", "phone", "confident", photo_source="calibration", **fields)
+
+
+def test_split_calibration_separates_the_rows() -> None:
+    frame = pd.DataFrame([_scan("wifi", "phone", "confident"), _calibration(), _calibration()])
+
+    calibration, rest = split_calibration(frame)
+
+    assert len(calibration) == 2
+    assert len(rest) == 1
+    assert (rest["photo_source"] == "sample").all()
+
+
+def test_calibration_accuracy_counts_usable_rows_with_an_interval() -> None:
+    frame = pd.DataFrame(
+        [
+            _calibration(phone_found=1, server_found=3, known_objects=4),
+            _calibration(phone_found=2, server_found=2, known_objects=4),
+            _calibration(phone_found=1, server_found=None, known_objects=3),  # no server run
+            _calibration(phone_found=0, server_found=0, known_objects=0),  # nothing known
+        ]
+    )
+
+    result = calibration_accuracy(frame, resamples=RESAMPLES)
+
+    assert result is not None
+    assert (result.n, result.known_objects) == (2, 8)
+    assert (result.phone_found, result.server_found) == (3, 5)
+    assert result.phone_share == pytest.approx(3 / 8)
+    assert result.server_share == pytest.approx(5 / 8)
+    assert result.phone_share_ci is not None
+    assert result.phone_share_ci.low <= 3 / 8 <= result.phone_share_ci.high
+    assert result.server_share_ci is not None
+    assert result.server_share_ci.low <= 5 / 8 <= result.server_share_ci.high
+
+
+def test_calibration_accuracy_without_usable_rows_is_none() -> None:
+    empty, _ = split_calibration(pd.DataFrame([_scan("wifi", "phone", "confident")]))
+    unusable = pd.DataFrame([_calibration(phone_found=1, known_objects=3)])
+
+    assert calibration_accuracy(empty) is None
+    assert calibration_accuracy(unusable) is None

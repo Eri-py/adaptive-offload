@@ -24,6 +24,7 @@ STAGE_COLUMNS = {
 }
 DECOMPOSITION_TOLERANCE_MS = 0.01
 DEFAULT_RESAMPLES = 10_000
+CALIBRATION_SOURCE = "calibration"
 
 Floats = NDArray[np.float64]
 
@@ -85,6 +86,12 @@ def _median(values: Floats) -> float:
 
 def _share(flags: Floats) -> float:
     return float(np.mean(flags))
+
+
+def split_calibration(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return (calibration rows, every other row), before any window labelling."""
+    is_calibration = df["photo_source"] == CALIBRATION_SOURCE
+    return df[is_calibration], df[~is_calibration]
 
 
 # ---- path split ----
@@ -391,4 +398,56 @@ def compute_metrics(
         accuracy_cost=accuracy_cost(df, seed, resamples, conditions),
         compute_saved=compute_saved(df, seed, resamples, conditions),
         prediction_error=prediction_error(df, seed, resamples, conditions),
+    )
+
+
+# ---- calibration accuracy ----
+
+
+@dataclass(frozen=True)
+class CalibrationAccuracy:
+    """Objects found by each model on calibration scans, out of the known objects."""
+
+    n: int
+    known_objects: int
+    phone_found: int
+    server_found: int
+    phone_share: float | None
+    phone_share_ci: Interval | None
+    server_share: float | None
+    server_share_ci: Interval | None
+
+
+def _found_share(rows: Floats, column: int) -> float:
+    """Rows are (phone_found, server_found, known_objects); a ratio of sums."""
+    known = rows[:, 2].sum()
+    if known == 0:
+        return float("nan")
+    return float(rows[:, column].sum() / known)
+
+
+def calibration_accuracy(
+    df: pd.DataFrame, seed: int = 0, resamples: int = DEFAULT_RESAMPLES
+) -> CalibrationAccuracy | None:
+    """Phone vs server objects found out of known objects, over calibration rows.
+
+    `df` is the calibration rows from `split_calibration`. Only rows with a server run
+    and `known_objects > 0` count. None when no row qualifies.
+    """
+    known_all = pd.to_numeric(df["known_objects"], errors="coerce")
+    usable = df[df["phone_found"].notna() & df["server_found"].notna() & (known_all > 0)]
+    if len(usable) == 0:
+        return None
+    rows = np.column_stack(
+        [_num(usable, "phone_found"), _num(usable, "server_found"), _num(usable, "known_objects")]
+    )
+    return CalibrationAccuracy(
+        n=len(usable),
+        known_objects=int(rows[:, 2].sum()),
+        phone_found=int(rows[:, 0].sum()),
+        server_found=int(rows[:, 1].sum()),
+        phone_share=_found_share(rows, 0),
+        phone_share_ci=bootstrap_ci(rows, lambda r: _found_share(r, 0), seed, resamples),
+        server_share=_found_share(rows, 1),
+        server_share_ci=bootstrap_ci(rows, lambda r: _found_share(r, 1), seed, resamples),
     )
