@@ -1,4 +1,24 @@
 {
   "version": 1,
-  "model": null
+  "model": {
+    "fitted_at": "2026-12-07T16:38:52.663137+00:00",
+    "intercept_ms": 90.18420193554464,
+    "ping_ms": 0.8448116053066244,
+    "upload_kb": 0.924440212308102,
+    "idle_s": 14.463750028493601,
+    "fit_scans": 244,
+    "test_scans": 61,
+    "test": {
+      "model": {
+        "median_abs_ms": 108.010994065158,
+        "p90_abs_ms": 192.9316648280436,
+        "mean_signed_ms": 54.14323376345532
+      },
+      "baseline": {
+        "median_abs_ms": 119.93895899504423,
+        "p90_abs_ms": 299.8692910000682,
+        "mean_signed_ms": -131.9420648532324
+      }
+    }
+  }
 }
