@@ -13,10 +13,10 @@
 - Notes: record.py unchanged: it builds rows from model_dump().
 
 ## Task 3 — Calibration manifest command
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 02:14:12
+- Completed: 2026-12-07 02:15:12
+- Notes: Real run wrote 2014 test images to training/data/coco/calibration-manifest.json.
 
 ## Task 4 — Server calibration image endpoints
 - Status: not started

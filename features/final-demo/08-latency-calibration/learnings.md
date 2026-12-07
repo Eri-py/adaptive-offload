@@ -7,3 +7,7 @@
 
 ## Task 2 — scan-record contract
 - `record_detection_scan` uses `record.model_dump()`, so new contract fields reach the model with no change to record.py; the field names must match the model columns exactly.
+
+## Task 3 — calibration manifest
+- `build_manifest` still opens each eligible file for width/height (via `build_entry`), so its tests write tiny PIL JPEGs into `tmp_path`; ground truth is synthetic, no COCO needed.
+- Real run: 2014 eligible test images written to `training/data/coco/calibration-manifest.json` (gitignored).
