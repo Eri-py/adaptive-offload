@@ -7,10 +7,10 @@
 - Notes: Also extended database/tests/common/test_models.py round-trip and added test_detection_migration.py (migration-vs-model check).
 
 ## Task 2 — Shared settings, pipeline and split
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-06 19:29:20
+- Completed: 2026-12-06 19:30:40
+- Notes: non_max_suppression lives in ultralytics.utils.nms in 8.4.82.
 
 ## Task 3 — `detection.json` reader/writer
 - Status: not started
