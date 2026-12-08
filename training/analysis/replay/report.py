@@ -14,10 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402 (must follow matplotlib.use)
 from matplotlib.figure import Figure  # noqa: E402
 
 from analysis.live.metrics import Interval  # noqa: E402
-from analysis.replay.replay import (  # noqa: E402
-    BudgetResult,
-    ReplayResults,
-)
+from analysis.replay.replay import BudgetResult, ReplayResults  # noqa: E402
 
 REPORT_FILE = "cascade-replay.md"
 FIGURE_FILE = "cascade-replay.png"
@@ -156,7 +153,7 @@ def build_report(results: ReplayResults, first_scan_at: str, last_scan_at: str) 
 
 
 def render_figure(results: ReplayResults) -> Figure:
-    """Objects found and budget met against budget, with the two baselines."""
+    """Objects found, budget met and on-time found against budget, with the baselines."""
     budgeted = [row for row in results.budgets if row.budget_ms is not None]
     budgets = [row.budget_ms for row in budgeted if row.budget_ms is not None]
     better = [
@@ -165,7 +162,7 @@ def render_figure(results: ReplayResults) -> Figure:
             results.always_phone.on_time, results.always_server.baseline.on_time, strict=True
         )
     ]
-    figure, ax = plt.subplots(figsize=(7, 4.5))
+    figure, ax = plt.subplots(figsize=(10, 4.5))
     ax.plot(
         budgets,
         [100 * row.found for row in budgeted],
@@ -216,7 +213,7 @@ def render_figure(results: ReplayResults) -> Figure:
     ax.set_xlabel("Latency budget (ms)")
     ax.set_ylabel("Share of scans or objects (%)")
     ax.set_title("Cascade replay by budget")
-    ax.legend()
+    ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize="small")
     figure.tight_layout()
     return figure
 

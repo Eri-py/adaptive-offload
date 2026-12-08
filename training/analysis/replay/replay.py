@@ -37,6 +37,7 @@ _SEED_SERVER_ON_TIME = 19
 _REQUIRED_COLUMNS = ("server_round_trip_ms", "phone_found", "server_found")
 # Columns of the resampled row matrix.
 _ESCALATED, _MET, _CREDITED, _KNOWN = range(4)
+_ON_TIME, _ON_TIME_KNOWN = range(2)
 
 Floats = NDArray[np.float64]
 Statistic = Callable[[Floats], float]
@@ -178,8 +179,8 @@ def _found_share(rows: Floats) -> float:
 
 def _on_time_share(rows: Floats) -> float:
     """Found objects over known objects, for rows of (on-time found, known)."""
-    known = float(np.sum(rows[:, 1]))
-    return float(np.sum(rows[:, 0])) / known if known > 0 else float("nan")
+    known = float(np.sum(rows[:, _ON_TIME_KNOWN]))
+    return float(np.sum(rows[:, _ON_TIME])) / known if known > 0 else float("nan")
 
 
 def _on_time_found(

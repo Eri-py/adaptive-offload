@@ -257,11 +257,10 @@ class TestOnTimeFound:
         assert all(i.ci is not None for i in server)
 
     def test_cascade_on_time_found_by_hand(self) -> None:
-        # Escalates: wait 100 + 250 = 350 > 300, so it finds nothing on time at 300.
         frame = _frame([_scan(), _scan(image_score=0.9, phone_found=2.0)])
-        late = replay_budget(frame, 400, resamples=RESAMPLES)
+        at_400 = replay_budget(frame, 400, resamples=RESAMPLES)
         # First escalates (350 <= 400): 3 found; second stays: 2 found; of 8 known.
-        assert late.on_time_found == pytest.approx(5 / 8)
+        assert at_400.on_time_found == pytest.approx(5 / 8)
         tight = replay_budget(_frame([_scan(server_round_trip_ms=350.0)]), 300, resamples=RESAMPLES)
         # Predicted 200 fits (100 + 200), real wait 450 misses 300: nothing on time.
         assert tight.found == 3 / 4

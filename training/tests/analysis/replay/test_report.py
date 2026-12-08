@@ -150,7 +150,16 @@ def test_report_defines_on_time_found_and_the_server_wait() -> None:
     assert "The always-server wait is its round trip alone, with no phone run in it." in text
 
 
-def test_figure_draws_the_on_time_lines() -> None:
-    labels = [line.get_label() for line in render_figure(_results()).axes[0].get_lines()]
-    assert "On-time found" in labels
-    assert "Better baseline: on-time found" in labels
+def test_figure_plots_the_on_time_values() -> None:
+    results = _results()
+    lines = {line.get_label(): line for line in render_figure(results).axes[0].get_lines()}
+    better = [
+        100 * max(p.share, s.share)
+        for p, s in zip(
+            results.always_phone.on_time, results.always_server.baseline.on_time, strict=True
+        )
+    ]
+    assert np.asarray(lines["Better baseline: on-time found"].get_ydata()) == pytest.approx(better)
+    budgeted = [row for row in results.budgets if row.budget_ms is not None]
+    expected = [100 * (row.on_time_found or 0.0) for row in budgeted]
+    assert np.asarray(lines["On-time found"].get_ydata()) == pytest.approx(expected)

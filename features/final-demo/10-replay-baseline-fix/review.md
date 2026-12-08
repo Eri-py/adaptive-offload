@@ -56,21 +56,21 @@ None.
 - **File:** `training/analysis/replay/report.py:219`
 - **Issue:** In the regenerated `findings/cascade-replay.png`, the legend now has 7 entries and covers the on-time found and better-baseline lines from about 650 ms to 1000 ms. That is exactly where the reader compares them.
 - **Fix:** Place the legend outside the axes, for example `ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize="small")` with a wider figure, or use `loc="lower right"` and `ncol=2`. Then regenerate the PNG.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 #### S2 — The figure test checks labels but not the per-budget maximum
 
 - **File:** `training/tests/analysis/replay/test_report.py:153`
 - **Issue:** `test_figure_draws_the_on_time_lines` asserts only that the two labels exist. If the line used `min`, a single baseline, or the found share instead of the on-time share, the test would still pass. The spec defines that line as the better of the two baselines per budget.
 - **Fix:** Get the "Better baseline: on-time found" line's y-data. Assert that it equals `[100 * max(p.share, s.share) for p, s in zip(phone.on_time, server.on_time)]` from `_results()`. Also assert that the "On-time found" y-data matches `100 * row.on_time_found` for the budgets that have a limit.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 #### S3 — Figure docstring is out of date
 
 - **File:** `training/analysis/replay/report.py:159`
 - **Issue:** The `render_figure` docstring still reads "Objects found and budget met against budget, with the two baselines". The figure now also plots on-time found and the better-baseline line.
 - **Fix:** Change it to something like "Objects found, budget met and on-time found against budget, with the baselines."
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 ## Nitpicks
 
@@ -79,21 +79,21 @@ None.
 - **File:** `training/analysis/replay/report.py:17-20`
 - **Issue:** The single-line `from analysis.replay.replay import BudgetResult, ReplayResults` was split over several lines without adding any names. This is churn outside the plan.
 - **Fix:** Restore the single-line import.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 #### N2 — Misleading comment and variable name in the cascade on-time test
 
 - **File:** `training/tests/analysis/replay/test_replay.py:260-262`
 - **Issue:** The comment describes the result at a 300 ms budget, which this block never asserts. The block then replays at 400 ms, where the escalated scan is on time, and names the result `late`.
 - **Fix:** Drop or reword the 300 ms comment and rename `late` to `at_400`, or something similar.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 #### N3 — Bare column indices in `_on_time_share`
 
 - **File:** `training/analysis/replay/replay.py:179-182`
 - **Issue:** The function indexes `rows[:, 0]` and `rows[:, 1]`, while the rest of the module names its columns (`_ESCALATED`, `_MET`, `_CREDITED`, `_KNOWN`).
 - **Fix:** Add `_ON_TIME, _ON_TIME_KNOWN = range(2)`, or similar, and use it in `_on_time_share` and `_on_time_found`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: replay figure legend, tests and cleanups"
 
 ## Tests
 
