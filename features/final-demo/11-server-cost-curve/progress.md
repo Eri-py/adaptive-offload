@@ -7,13 +7,13 @@
 - Notes: 15 tests
 
 ## Task 2 — Command and integration test
-- Status: in progress
+- Status: completed
 - Started: 2026-12-07 20:58:47
-- Completed: —
-- Notes: —
+- Completed: 2026-12-07 21:02:17
+- Notes: 3 Postgres integration tests
 
 ## Task 3 — Regression test run
-- Status: not started
-- Started: —
-- Completed: —
-- Notes: —
+- Status: completed
+- Started: 2026-12-07 21:02:17
+- Completed: 2026-12-07 21:02:17
+- Notes: tests/analysis + tests/coco 425 passed; ruff clean
