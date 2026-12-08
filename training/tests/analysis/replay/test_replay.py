@@ -204,17 +204,79 @@ class TestBaselines:
     def test_always_server_with_budget_met(self) -> None:
         server = always_server(self.frame, RESAMPLES)
         assert server.baseline.found == 0.75
-        # waits 250 and 350.
-        assert server.baseline.median_wait_ms == 300.0
+        # waits are the round trips alone: 150 and 250.
+        assert server.baseline.median_wait_ms == 200.0
+        assert server.baseline.p90_wait_ms == pytest.approx(np.percentile([150, 250], 90))
         met = {item.budget_ms: item.share for item in server.met}
-        assert met == {300: 0.5, 400: 1.0, 500: 1.0, 600: 1.0, 800: 1.0, 1000: 1.0}
-        assert met[300] == 0.5
+        assert met == {300: 1.0, 400: 1.0, 500: 1.0, 600: 1.0, 800: 1.0, 1000: 1.0}
         assert all(item.budget_ms is not None for item in server.met)
 
     def test_always_server_exact_budget_is_met(self) -> None:
         frame = _frame([_scan(phone_ms=100.0, server_round_trip_ms=200.0)])
         met = {item.budget_ms: item.share for item in always_server(frame, RESAMPLES).met}
         assert met[300] == 1.0
+        # Phone 150 + round trip 250 = 400 would miss 400-300; the round trip alone meets 300.
+        long_phone = _frame([_scan(phone_ms=150.0, server_round_trip_ms=250.0)])
+        assert {i.budget_ms: i.share for i in always_server(long_phone, RESAMPLES).met}[300] == 1.0
+
+    def test_always_server_wait_has_no_phone_time(self) -> None:
+        frame = _frame([_scan(phone_ms=900.0, server_round_trip_ms=120.0)])
+        assert always_server(frame, RESAMPLES).baseline.median_wait_ms == 120.0
+
+
+class TestOnTimeFound:
+    # Round trips 150 / 250 / 450; phone 100 each; found 1,3,2 phone and 4,2,3 server of 4.
+    frame = _frame(
+        [
+            _scan(server_round_trip_ms=150.0, phone_found=1.0, server_found=4.0),
+            _scan(server_round_trip_ms=250.0, phone_found=3.0, server_found=2.0),
+            _scan(server_round_trip_ms=450.0, phone_found=2.0, server_found=3.0),
+        ]
+    )
+
+    def test_late_scan_contributes_zero(self) -> None:
+        server = always_server(self.frame, RESAMPLES).baseline.on_time
+        by_budget = {item.budget_ms: item.share for item in server}
+        # 300 ms: only the first two are on time: (4 + 2) / 12.
+        assert by_budget[300] == pytest.approx(6 / 12)
+        # 400 ms: the 450 ms scan is still late.
+        assert by_budget[400] == pytest.approx(6 / 12)
+        assert by_budget[500] == pytest.approx(9 / 12)
+
+    def test_always_phone_on_time_depends_on_phone_wait(self) -> None:
+        phone = always_phone(self.frame, RESAMPLES).on_time
+        assert {i.budget_ms: i.share for i in phone}[300] == pytest.approx(6 / 12)
+        slow = _frame([_scan(phone_ms=700.0, phone_found=2.0)])
+        by_budget = {i.budget_ms: i.share for i in always_phone(slow, RESAMPLES).on_time}
+        assert by_budget[600] == 0.0
+        assert by_budget[800] == pytest.approx(2 / 4)
+
+    def test_every_budget_has_an_entry_with_an_interval(self) -> None:
+        server = always_server(self.frame, RESAMPLES).baseline.on_time
+        assert [i.budget_ms for i in server] == [b for b in BUDGETS_MS if b is not None]
+        assert all(i.ci is not None for i in server)
+
+    def test_cascade_on_time_found_by_hand(self) -> None:
+        # Escalates: wait 100 + 250 = 350 > 300, so it finds nothing on time at 300.
+        frame = _frame([_scan(), _scan(image_score=0.9, phone_found=2.0)])
+        late = replay_budget(frame, 400, resamples=RESAMPLES)
+        # First escalates (350 <= 400): 3 found; second stays: 2 found; of 8 known.
+        assert late.on_time_found == pytest.approx(5 / 8)
+        tight = replay_budget(_frame([_scan(server_round_trip_ms=350.0)]), 300, resamples=RESAMPLES)
+        # Predicted 200 fits (100 + 200), real wait 450 misses 300: nothing on time.
+        assert tight.found == 3 / 4
+        assert tight.on_time_found == 0.0
+        assert tight.on_time_found_ci is not None
+
+    def test_no_budget_has_no_on_time_found(self) -> None:
+        result = replay_budget(_frame([_scan()]), None, resamples=RESAMPLES)
+        assert result.on_time_found is None
+        assert result.on_time_found_ci is None
+
+    def test_held_out_rows_carry_on_time_found(self) -> None:
+        comparison = compute_replay(_many(50), RoundTripModel(0, 0, 0, 0), RESAMPLES).comparison
+        for row in (*comparison.recorded, *comparison.model):
+            assert (row.on_time_found is None) == (row.budget_ms is None)
 
 
 class TestHeldOut:
