@@ -127,3 +127,39 @@ def test_report_ends_with_regenerate_command(model: RoundTripModel | None) -> No
 def test_figure_draws_the_always_server_budget_met_line() -> None:
     labels = [line.get_label() for line in render_figure(_results()).axes[0].get_lines()]
     assert "Always server: budget met" in labels
+
+
+def test_tables_have_the_on_time_column_with_a_dash_for_no_budget() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    assert text.count("| On-time found |") == 3  # replay table and both comparison tables
+    section = text.split("## Replay by budget")[1].split("## Baselines")[0]
+    body = [r for r in section.splitlines() if r.startswith("| ") and "---" not in r][1:]
+    cells = [c.strip() for c in body[-1].split("|")[1:-1]]
+    assert cells[4] == "—"
+    assert "%" in body[0].split("|")[5]
+
+
+def test_baseline_table_lists_on_time_found_for_both_policies() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    assert "| Budget | Server budget met | Server on-time found | Phone on-time found |" in text
+
+
+def test_report_defines_on_time_found_and_the_server_wait() -> None:
+    text = build_report(_results(), FIRST, LAST)
+    assert "an answer that misses the budget finds nothing" in text
+    assert "The always-server wait is its round trip alone, with no phone run in it." in text
+
+
+def test_figure_plots_the_on_time_values() -> None:
+    results = _results()
+    lines = {line.get_label(): line for line in render_figure(results).axes[0].get_lines()}
+    better = [
+        100 * max(p.share, s.share)
+        for p, s in zip(
+            results.always_phone.on_time, results.always_server.baseline.on_time, strict=True
+        )
+    ]
+    assert np.asarray(lines["Better baseline: on-time found"].get_ydata()) == pytest.approx(better)
+    budgeted = [row for row in results.budgets if row.budget_ms is not None]
+    expected = [100 * (row.on_time_found or 0.0) for row in budgeted]
+    assert np.asarray(lines["On-time found"].get_ydata()) == pytest.approx(expected)

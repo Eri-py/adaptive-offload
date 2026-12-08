@@ -21,13 +21,14 @@ FIGURE_FILE = "cascade-replay.png"
 COMMAND = "python -m analysis.replay.run"
 FOUND_COLOUR, MET_COLOUR = "#1b9e77", "#7570b3"
 PHONE_COLOUR, SERVER_COLOUR = "#d95f02", "#666666"
+ON_TIME_COLOUR, BETTER_COLOUR = "#e7298a", "#444444"
 NO_BUDGET = "No budget"
 NOT_APPLICABLE = "—"
 
 _TABLE_HEADER = (
-    "| Budget | Offload share | Budget met | Objects found | Median wait (ms) "
-    "| p90 wait (ms) | Server calls saved |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Budget | Offload share | Budget met | Objects found | On-time found "
+    "| Median wait (ms) | p90 wait (ms) | Server calls saved |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
 )
 
 
@@ -50,6 +51,7 @@ def _budget_row(result: BudgetResult) -> str:
         f"| {_pct(result.offload, result.offload_ci)} "
         f"| {_pct(result.met, result.met_ci)} "
         f"| {_pct(result.found, result.found_ci)} "
+        f"| {_pct(result.on_time_found, result.on_time_found_ci)} "
         f"| {result.median_wait_ms:.0f} | {result.p90_wait_ms:.0f} "
         f"| {result.calls_saved} ({_pct(result.saved_share)}) |"
     )
@@ -70,12 +72,23 @@ def _baseline_lines(results: ReplayResults) -> list[str]:
             f"| {name} | {_pct(base.found, base.found_ci)} "
             f"| {base.median_wait_ms:.0f} | {base.p90_wait_ms:.0f} |"
         )
-    lines += ["", "Budget met when always offloading:", ""]
-    lines += ["| Budget | Budget met |", "| --- | --- |"]
     lines += [
-        f"| {_label(item.budget_ms)} | {_pct(item.share, item.ci)} |"
-        for item in results.always_server.met
+        "",
+        "The always-server wait is its round trip alone, with no phone run in it.",
+        "",
+        "Per budget, always offloading and always running the phone:",
+        "",
+        "| Budget | Server budget met | Server on-time found | Phone on-time found |",
+        "| --- | --- | --- | --- |",
     ]
+    for met, server_on_time, phone_on_time in zip(
+        results.always_server.met, server.on_time, phone.on_time, strict=True
+    ):
+        lines.append(
+            f"| {_label(met.budget_ms)} | {_pct(met.share, met.ci)} "
+            f"| {_pct(server_on_time.share, server_on_time.ci)} "
+            f"| {_pct(phone_on_time.share, phone_on_time.ci)} |"
+        )
     return [*lines, ""]
 
 
@@ -103,6 +116,9 @@ def build_report(results: ReplayResults, first_scan_at: str, last_scan_at: str) 
         "The app's routing rule replayed over the calibration scans. Each scan holds a real",
         "phone run, a real server round trip and the ground truth, so every budget is",
         "replayed on the same scans.",
+        "",
+        "On-time found is the share of all ground-truth objects found by answers that",
+        "arrive within the budget; an answer that misses the budget finds nothing.",
         "",
         "## Scans",
         "",
@@ -137,10 +153,16 @@ def build_report(results: ReplayResults, first_scan_at: str, last_scan_at: str) 
 
 
 def render_figure(results: ReplayResults) -> Figure:
-    """Objects found and budget met against budget, with the two baselines."""
+    """Objects found, budget met and on-time found against budget, with the baselines."""
     budgeted = [row for row in results.budgets if row.budget_ms is not None]
     budgets = [row.budget_ms for row in budgeted if row.budget_ms is not None]
-    figure, ax = plt.subplots(figsize=(7, 4.5))
+    better = [
+        100 * max(phone.share, server.share)
+        for phone, server in zip(
+            results.always_phone.on_time, results.always_server.baseline.on_time, strict=True
+        )
+    ]
+    figure, ax = plt.subplots(figsize=(10, 4.5))
     ax.plot(
         budgets,
         [100 * row.found for row in budgeted],
@@ -154,6 +176,20 @@ def render_figure(results: ReplayResults) -> Figure:
         marker="o",
         color=MET_COLOUR,
         label="Budget met",
+    )
+    ax.plot(
+        budgets,
+        [100 * (row.on_time_found or 0.0) for row in budgeted],
+        marker="o",
+        color=ON_TIME_COLOUR,
+        label="On-time found",
+    )
+    ax.plot(
+        budgets,
+        better,
+        linestyle="--",
+        color=BETTER_COLOUR,
+        label="Better baseline: on-time found",
     )
     ax.axhline(
         100 * results.always_phone.found,
@@ -177,7 +213,7 @@ def render_figure(results: ReplayResults) -> Figure:
     ax.set_xlabel("Latency budget (ms)")
     ax.set_ylabel("Share of scans or objects (%)")
     ax.set_title("Cascade replay by budget")
-    ax.legend()
+    ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize="small")
     figure.tight_layout()
     return figure
 

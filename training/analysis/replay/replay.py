@@ -30,10 +30,14 @@ _SEED_FOUND = 13
 _SEED_PHONE_FOUND = 14
 _SEED_SERVER_FOUND = 15
 _SEED_SERVER_MET = 16
+_SEED_ON_TIME = 17
+_SEED_PHONE_ON_TIME = 18
+_SEED_SERVER_ON_TIME = 19
 
 _REQUIRED_COLUMNS = ("server_round_trip_ms", "phone_found", "server_found")
 # Columns of the resampled row matrix.
 _ESCALATED, _MET, _CREDITED, _KNOWN = range(4)
+_ON_TIME, _ON_TIME_KNOWN = range(2)
 
 Floats = NDArray[np.float64]
 Statistic = Callable[[Floats], float]
@@ -54,6 +58,15 @@ class RoundTripModel:
 
 
 @dataclass(frozen=True)
+class OnTimeFound:
+    """Objects found by answers within `budget_ms`; a late answer finds nothing."""
+
+    budget_ms: int
+    share: float
+    ci: Interval | None
+
+
+@dataclass(frozen=True)
 class BudgetResult:
     """Replay of one budget (`None` = no budget). `met` is None without a budget."""
 
@@ -64,6 +77,8 @@ class BudgetResult:
     met_ci: Interval | None
     found: float
     found_ci: Interval | None
+    on_time_found: float | None
+    on_time_found_ci: Interval | None
     median_wait_ms: float
     p90_wait_ms: float
     calls_saved: int
@@ -83,6 +98,7 @@ class Baseline:
     found_ci: Interval | None
     median_wait_ms: float
     p90_wait_ms: float
+    on_time: tuple[OnTimeFound, ...]
 
 
 @dataclass(frozen=True)
@@ -161,16 +177,51 @@ def _found_share(rows: Floats) -> float:
     return float(np.sum(rows[:, _CREDITED])) / known if known > 0 else float("nan")
 
 
+def _on_time_share(rows: Floats) -> float:
+    """Found objects over known objects, for rows of (on-time found, known)."""
+    known = float(np.sum(rows[:, _ON_TIME_KNOWN]))
+    return float(np.sum(rows[:, _ON_TIME])) / known if known > 0 else float("nan")
+
+
+def _on_time_found(
+    credited: Floats,
+    known: Floats,
+    waits: Floats,
+    budget_ms: int,
+    seed: int,
+    resamples: int,
+) -> tuple[float, Interval | None]:
+    """On-time objects found at `budget_ms`: credited counts of answers within it."""
+    rows = np.column_stack([credited * (waits <= budget_ms), known])
+    return _on_time_share(rows), bootstrap_ci(rows, _on_time_share, seed, resamples)
+
+
+def _on_time_per_budget(
+    credited: Floats, known: Floats, waits: Floats, seed: int, resamples: int
+) -> tuple[OnTimeFound, ...]:
+    entries = []
+    for budget in BUDGETS_MS:
+        if budget is not None:
+            share, ci = _on_time_found(credited, known, waits, budget, seed, resamples)
+            entries.append(OnTimeFound(budget, share, ci))
+    return tuple(entries)
+
+
 def _column_share(column: int) -> Statistic:
     return lambda rows: _share(rows, column)
 
 
-def _baseline(waits: Floats, rows: Floats, seed: int, resamples: int) -> Baseline:
+def _baseline(
+    waits: Floats, rows: Floats, seed: int, on_time_seed: int, resamples: int
+) -> Baseline:
     return Baseline(
         found=_found_share(rows),
         found_ci=bootstrap_ci(rows, _found_share, seed, resamples),
         median_wait_ms=float(np.median(waits)),
         p90_wait_ms=float(np.percentile(waits, 90)),
+        on_time=_on_time_per_budget(
+            rows[:, _CREDITED], rows[:, _KNOWN], waits, on_time_seed, resamples
+        ),
     )
 
 
@@ -189,6 +240,13 @@ def replay_budget(
     rows = np.column_stack(
         [escalated.astype(np.float64), met, credited, _column(frame, "known_objects")]
     )
+    on_time, on_time_ci = (
+        (None, None)
+        if budget_ms is None
+        else _on_time_found(
+            credited, _column(frame, "known_objects"), waits, budget_ms, _SEED_ON_TIME, resamples
+        )
+    )
     saved = int(len(frame) - np.count_nonzero(escalated))
     return BudgetResult(
         budget_ms=budget_ms,
@@ -200,6 +258,8 @@ def replay_budget(
         else bootstrap_ci(rows, _column_share(_MET), _SEED_MET, resamples),
         found=_found_share(rows),
         found_ci=bootstrap_ci(rows, _found_share, _SEED_FOUND, resamples),
+        on_time_found=on_time,
+        on_time_found_ci=on_time_ci,
         median_wait_ms=float(np.median(waits)),
         p90_wait_ms=float(np.percentile(waits, 90)),
         calls_saved=saved,
@@ -224,11 +284,14 @@ def always_phone(frame: pd.DataFrame, resamples: int = DEFAULT_RESAMPLES) -> Bas
             _column(frame, "known_objects"),
         ]
     )
-    return _baseline(_column(frame, "phone_ms"), rows, _SEED_PHONE_FOUND, resamples)
+    return _baseline(
+        _column(frame, "phone_ms"), rows, _SEED_PHONE_FOUND, _SEED_PHONE_ON_TIME, resamples
+    )
 
 
 def always_server(frame: pd.DataFrame, resamples: int = DEFAULT_RESAMPLES) -> AlwaysServer:
-    waits = _column(frame, "phone_ms") + _column(frame, "server_round_trip_ms")
+    # Always offloading never runs the phone model, so the wait is the round trip alone.
+    waits = _column(frame, "server_round_trip_ms")
     rows = np.column_stack(
         [
             np.ones(len(frame)),
@@ -249,7 +312,9 @@ def always_server(frame: pd.DataFrame, resamples: int = DEFAULT_RESAMPLES) -> Al
                 bootstrap_ci(flags, lambda v: float(np.mean(v)), _SEED_SERVER_MET, resamples),
             )
         )
-    return AlwaysServer(_baseline(waits, rows, _SEED_SERVER_FOUND, resamples), tuple(met))
+    return AlwaysServer(
+        _baseline(waits, rows, _SEED_SERVER_FOUND, _SEED_SERVER_ON_TIME, resamples), tuple(met)
+    )
 
 
 @dataclass(frozen=True)
