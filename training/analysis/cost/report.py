@@ -42,11 +42,26 @@ def _row(row: CurveRow) -> str:
     return (
         f"| {row.tolerance:.2f} | {row.threshold:.4f} "
         f"| {_pct(row.calls_avoided_share)} "
-        f"| {lost.mean * 100:.2f}% ({lost.ci_low * 100:.2f} to {lost.ci_high * 100:.2f}%) "
+        f"| {lost.mean * 100:.2f}% ({lost.ci_low * 100:.2f}-{lost.ci_high * 100:.2f}%) "
         f"| {row.random_given_up * 100:.2f}% "
         f"| {row.gflops_avoided:,.0f} "
         f"| {_pct(row.phone_escalated)} "
         f"| {_pct(row.phone_found, row.phone_found_ci)} |"
+    )
+
+
+def _shipped_line(curve: CostCurve) -> str:
+    """Setup line comparing the app's configured threshold with the shipped tolerance's row."""
+    shipped = curve.shipped_threshold
+    row = next(row for row in curve.rows if row.tolerance == SHIPPED_TOLERANCE)
+    if shipped == row.threshold:
+        return (
+            f"- The app's shipped threshold ({shipped!r}) is the {SHIPPED_TOLERANCE:.2f} row "
+            "and is unchanged."
+        )
+    return (
+        f"- MISMATCH: the app's shipped threshold ({shipped!r}) is not the "
+        f"{SHIPPED_TOLERANCE:.2f} row's ({row.threshold!r})."
     )
 
 
@@ -67,7 +82,7 @@ def build_report(curve: CostCurve) -> str:
         "  on the phone at random: calls avoided times (server accuracy minus phone accuracy).",
         "- Phone escalated and objects found come from the real-phone calibration scans",
         f"  ({curve.calibration_scans} used, {curve.calibration_left_out} left out).",
-        f"- The app's shipped threshold is the {SHIPPED_TOLERANCE:.2f} row and is unchanged.",
+        _shipped_line(curve),
         "",
         "## Curve",
         "",

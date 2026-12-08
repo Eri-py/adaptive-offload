@@ -15,7 +15,7 @@ from analysis.live.metrics import DEFAULT_RESAMPLES, Interval, bootstrap_ci
 from analysis.replay.replay import UsableScans
 from coco.cascade import config
 from coco.cascade.evaluate import Interval as TestInterval
-from coco.cascade.evaluate import evaluate
+from coco.cascade.evaluate import Report, evaluate
 from coco.cascade.tune import choose_threshold
 
 TOLERANCES = (0.01, 0.02, 0.03, 0.05, 0.08)
@@ -48,6 +48,7 @@ class CostCurve:
     test_images: int
     local_accuracy: float  # always-phone, test
     server_accuracy: float  # always-server, test
+    shipped_threshold: float  # the app's `detection.json` value, for the report to compare
     calibration_scans: int
     calibration_left_out: int
     always_server_found: float
@@ -74,13 +75,14 @@ def _row(
     scans: pd.DataFrame,
     server_gflops: float,
     resamples: int,
-) -> CurveRow:
+) -> tuple[CurveRow, Report]:
+    """The row, and the test evaluation it came from."""
     threshold = choose_threshold(validation, tolerance).threshold
     report = evaluate(test, threshold)
     escalated = _column(scans, "image_score") < threshold
     credited = np.where(escalated, _column(scans, "server_found"), _column(scans, "phone_found"))
     pairs = np.column_stack([credited, _column(scans, "known_objects")])
-    return CurveRow(
+    row = CurveRow(
         tolerance=tolerance,
         threshold=threshold,
         calls_avoided_share=report.calls_avoided_share,
@@ -91,6 +93,7 @@ def _row(
         phone_found=_found_share(pairs),
         phone_found_ci=bootstrap_ci(pairs, _found_share, _SEED_BASE + index, resamples),
     )
+    return row, report
 
 
 def compute_curve(
@@ -98,17 +101,23 @@ def compute_curve(
     test: pd.DataFrame,
     calibration: UsableScans,
     gflops: Mapping[str, float],
+    shipped_threshold: float,
     resamples: int = DEFAULT_RESAMPLES,
 ) -> CostCurve:
-    """The cost curve over `TOLERANCES`; `calibration` is the replay's usable scans."""
+    """The cost curve over `TOLERANCES`; `calibration` is the replay's usable scans.
+
+    `shipped_threshold` is the app's configured threshold, carried so the report can check it.
+    """
     scans = calibration.frame
     phone_gflops = gflops[config.PHONE_MODEL_NAME]
     server_gflops = gflops[config.SERVER_MODEL_NAME]
-    rows = tuple(
+    evaluated = [
         _row(index, tolerance, validation, test, scans, server_gflops, resamples)
         for index, tolerance in enumerate(TOLERANCES)
-    )
-    reference = evaluate(test, rows[0].threshold)
+    ]
+    rows = tuple(row for row, _ in evaluated)
+    # The baselines and image count do not depend on the threshold, so any report gives them.
+    reference = evaluated[0][1]
     server_pairs = np.column_stack(
         [_column(scans, "server_found"), _column(scans, "known_objects")]
     )
@@ -117,6 +126,7 @@ def compute_curve(
         test_images=reference.n_images,
         local_accuracy=reference.local.mean,
         server_accuracy=reference.server.mean,
+        shipped_threshold=shipped_threshold,
         calibration_scans=len(scans),
         calibration_left_out=calibration.left_out,
         always_server_found=_found_share(server_pairs),

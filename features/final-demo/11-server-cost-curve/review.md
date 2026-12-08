@@ -32,21 +32,21 @@ None.
 - **File:** `training/analysis/cost/run.py:50`, `training/analysis/cost/curve.py:121`, `findings/server-cost-curve.md:14`
 - **Issue:** `left_out` comes only from `filter_usable`. It ignores the calibration scans that `read_calibration_scans` already dropped (those with no round trip, ping or idle gap). So the findings say "305 used, 0 left out", while `findings/cascade-replay.md:12-13` says "Used: 305 / Left out: 3" for the same data. The numbers are unaffected, but the report contradicts the replay findings that A8 also cites, and "0 left out" is false.
 - **Fix:** Count every calibration scan the way the replay does: `count_calibration_scans(engine)` in `analysis/replay/run.py:40`. Moving it to `analysis.latency.records` beside `read_calibration_scans` would avoid importing one CLI module from another. Pass the total into `compute_curve` (or build the `UsableScans` with `left_out = total - len(usable)`) and regenerate the findings. Add an unmeasured calibration scan to `test_run.py` and assert `calibration_left_out == 1`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 #### S2 — The "shipped threshold is the 0.01 row" sentence is hard-coded, not checked
 
 - **File:** `training/analysis/cost/report.py:70`
 - **Issue:** The setup line always says the shipped threshold is the 0.01 row and is unchanged. Nothing compares `rows[0].threshold` with `detection.json`'s `cascade.threshold`. If the validation records ever changed, the findings would still say this while showing a different threshold. AC1's "equals 0.8646" is currently confirmed only by reading the 4-decimal table.
 - **Fix:** `run.py` already reads the config, so pass `cascade.threshold` into the curve or report. Print the shipped value at full precision in Setup, and either assert that it equals the 0.01 row's threshold or state the mismatch in the findings. Add a unit test for both cases.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 #### S3 — No test that `detection.json` is byte-identical after a run
 
 - **File:** `training/tests/analysis/cost/test_run.py:83-97`
 - **Issue:** The spec says `detection.json` must not change. The integration test writes a config to `tmp_path` but never checks that its bytes are the same after `run`. This currently rests on the implementer's manual check.
 - **Fix:** In `test_run_writes_findings_and_is_reproducible`, read `settings.read_bytes()` before and after the two runs and assert they are equal.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 ## Nitpicks
 
@@ -55,21 +55,21 @@ None.
 - **File:** `training/analysis/cost/run.py:44-50`
 - **Issue:** If validation and test are both empty, only "validation" is named, and calibration is never checked. The spec says the command "says which". There is no test for missing validation records.
 - **Fix:** Read all three sources, collect every missing name, and raise once with all of them. Add a missing-validation case to `test_run.py`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 #### N2 — The two interval styles in one table row differ
 
 - **File:** `training/analysis/cost/report.py:36,45`
 - **Issue:** Accuracy lost is shown as "0.89% (0.63 to 1.19%)" and objects found as "67.0% (63.7-70.5%)" in the same row (`findings/server-cost-curve.md:21`).
 - **Fix:** Use one format for both. The replay's "a-b%" style would match `cascade-replay.md`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 #### N3 — `evaluate` is called again just to read the baselines
 
 - **File:** `training/analysis/cost/curve.py:111`
 - **Issue:** `compute_curve` re-runs `evaluate(test, rows[0].threshold)`, with its bootstrap, only to read `n_images`, `local.mean` and `server.mean`, which do not depend on the threshold. This is a redundant bootstrap on the real 2,476-image test split.
 - **Fix:** Return those three values from the first `_row` evaluation, or compute them directly from the test frame.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S1–S3 and N1–N3: cost curve left-out count, shipped check and cleanups"
 
 ## Tests
 

@@ -18,17 +18,18 @@ from analysis.cost.report import FIGURE_FILE, REPORT_FILE, build_report, render_
 from analysis.latency.fit import DEFAULT_FINDINGS_DIR, ENV_PATH, TooFewScansError
 from analysis.latency.records import read_calibration_scans
 from analysis.live.metrics import DEFAULT_RESAMPLES
-from analysis.replay.replay import filter_usable
+from analysis.replay.replay import UsableScans, filter_usable
+from analysis.replay.run import count_calibration_scans
 from coco.cascade import config, detection_config
 from coco.cascade.store import read_records
 
 
 class MissingDataError(Exception):
-    """A record split the curve needs has no rows."""
+    """Every record split or config value the curve needs that is missing."""
 
-    def __init__(self, source: str) -> None:
-        super().__init__(f"No {source} records found; nothing written")
-        self.source = source
+    def __init__(self, sources: tuple[str, ...]) -> None:
+        super().__init__(f"No data found for: {', '.join(sources)}; nothing written")
+        self.sources = sources
 
 
 def run(
@@ -42,14 +43,27 @@ def run(
     Raises `MissingDataError` or `TooFewScansError` before anything is written.
     """
     validation = read_records(engine, "validation")
-    if validation.empty:
-        raise MissingDataError("validation")
     test = read_records(engine, "test")
-    if test.empty:
-        raise MissingDataError("test")
-    calibration = filter_usable(read_calibration_scans(engine))
-    gflops = detection_config.read(config_path).gflops
-    curve = compute_curve(validation, test, calibration, gflops, resamples)
+    settings = detection_config.read(config_path)
+    cascade = settings.cascade
+    missing = tuple(
+        name
+        for name, absent in (
+            ("validation records", validation.empty),
+            ("test records", test.empty),
+            ("shipped threshold in the config", cascade is None),
+        )
+        if absent
+    )
+    if cascade is None or missing:
+        raise MissingDataError(missing)
+    scans = read_calibration_scans(engine)
+    usable = filter_usable(scans)
+    # Count what the replay counts: scans the reader dropped as unmeasured are left out too.
+    calibration = UsableScans(usable.frame, count_calibration_scans(engine) - len(usable.frame))
+    curve = compute_curve(
+        validation, test, calibration, settings.gflops, cascade.threshold, resamples
+    )
     report = build_report(curve)
     figure = render_figure(curve)
     findings_dir.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,6 @@
 """Tests for the server cost curve report and figure."""
 
+import re
 from pathlib import Path
 
 from analysis.cost.curve import TOLERANCES, CostCurve
@@ -39,8 +40,29 @@ def test_one_table_row_per_tolerance_with_its_threshold() -> None:
         assert "%" in cells[7]
 
 
-def test_setup_says_the_shipped_threshold_is_unchanged() -> None:
-    assert "shipped threshold is the 0.01 row and is unchanged" in build_report(curve())
+def test_setup_says_the_shipped_threshold_is_unchanged_at_full_precision() -> None:
+    built = curve()
+    shipped = built.rows[0].threshold
+    text = build_report(built)
+    assert f"shipped threshold ({shipped!r}) is the 0.01 row and is unchanged" in text
+    assert "MISMATCH" not in text
+
+
+def test_setup_states_a_shipped_threshold_that_is_not_the_first_row() -> None:
+    built = curve(shipped_threshold=0.123456789)
+    text = build_report(built)
+    row_threshold = built.rows[0].threshold
+    assert (
+        f"MISMATCH: the app's shipped threshold (0.123456789) is not the "
+        f"0.01 row's ({row_threshold!r})" in text
+    )
+    assert "is unchanged" not in text
+
+
+def test_both_intervals_in_a_row_use_the_same_style() -> None:
+    cells = _table_rows(build_report(curve()))[0]
+    for cell in (cells[3], cells[7]):
+        assert re.fullmatch(r"-?[\d.]+% \(-?[\d.]+-[\d.]+%\)", cell)
 
 
 def test_baselines_are_listed() -> None:

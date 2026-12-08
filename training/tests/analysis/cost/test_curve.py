@@ -40,8 +40,14 @@ def calibration() -> UsableScans:
     return UsableScans(frame, left_out=3)
 
 
-def curve() -> CostCurve:
-    return compute_curve(records(400, 1), records(300, 2), calibration(), GFLOPS, RESAMPLES)
+def curve(shipped_threshold: float | None = None) -> CostCurve:
+    """The curve; the shipped threshold defaults to the tuned one for the shipped tolerance."""
+    validation = records(400, 1)
+    if shipped_threshold is None:
+        shipped_threshold = choose_threshold(validation, TOLERANCES[0]).threshold
+    return compute_curve(
+        validation, records(300, 2), calibration(), GFLOPS, shipped_threshold, RESAMPLES
+    )
 
 
 def test_one_row_per_tolerance_in_order() -> None:
