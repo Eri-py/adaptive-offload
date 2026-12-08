@@ -23,7 +23,13 @@ from analysis.latency.fit import (
 )
 from analysis.latency.records import CALIBRATION_SOURCE, read_calibration_scans
 from analysis.live.metrics import DEFAULT_RESAMPLES
-from analysis.replay.replay import ReplayResults, compute_replay, filter_usable, load_model
+from analysis.replay.replay import (
+    SKIPPED_REASON,
+    ReplayResults,
+    compute_replay,
+    filter_usable,
+    load_model,
+)
 from analysis.replay.report import (
     FIGURE_FILE,
     REPORT_FILE,
@@ -52,8 +58,13 @@ def run(
 ) -> ReplayResults:
     """Replay, then write the findings and figure. Raises `TooFewScansError` first."""
     scans = read_calibration_scans(engine)
+    loaded = load_model(model_path)
     results = compute_replay(
-        scans, load_model(model_path), resamples, count_calibration_scans(engine)
+        scans,
+        loaded.model,
+        resamples,
+        count_calibration_scans(engine),
+        loaded.reason or SKIPPED_REASON,
     )
     times = filter_usable(scans).frame["recorded_at"]
     report = build_report(

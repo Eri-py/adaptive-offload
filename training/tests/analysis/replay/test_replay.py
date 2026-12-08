@@ -11,6 +11,7 @@ from analysis.latency.fit import FIT_FRACTION, MIN_SCANS, TooFewScansError
 from analysis.replay.replay import (
     BUDGETS_MS,
     SKIPPED_REASON,
+    LoadedModel,
     RoundTripModel,
     always_phone,
     always_server,
@@ -271,23 +272,68 @@ class TestModelPrediction:
         assert predict_round_trip(model, frame)[0] == 75.0
 
 
+_FITTED = {
+    "fitted_at": "2026-01-01T00:00:00Z",
+    "intercept_ms": 1.0,
+    "ping_ms": 2.0,
+    "upload_kb": 3.0,
+    "idle_s": 4.0,
+    "fit_scans": 40,
+    "test_scans": 10,
+}
+
+
 class TestLoadModel:
-    def test_null_model(self, tmp_path: Path) -> None:
+    def _load(self, tmp_path: Path, payload: object) -> LoadedModel:
         path = tmp_path / "model.json"
-        path.write_text(json.dumps({"version": 1, "model": None}))
-        assert load_model(path) is None
+        path.write_text(json.dumps(payload))
+        return load_model(path)
+
+    def test_null_model(self, tmp_path: Path) -> None:
+        assert self._load(tmp_path, {"version": 1, "model": None}) == LoadedModel(
+            None, SKIPPED_REASON
+        )
 
     def test_fitted_model(self, tmp_path: Path) -> None:
-        path = tmp_path / "model.json"
-        fitted = {"intercept_ms": 1.0, "ping_ms": 2.0, "upload_kb": 3.0, "idle_s": 4.0, "extra": 9}
-        path.write_text(json.dumps({"version": 1, "model": fitted}))
-        assert load_model(path) == RoundTripModel(1.0, 2.0, 3.0, 4.0)
+        loaded = self._load(tmp_path, {"version": 1, "model": {**_FITTED, "extra": 9}})
+        assert loaded == LoadedModel(RoundTripModel(1.0, 2.0, 3.0, 4.0), None)
 
-    def test_unknown_version_is_rejected(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            [],
+            {"version": 2, "model": None},
+            {"version": 1},
+            {"version": 1, "model": 5},
+            {"version": 1, "model": {**_FITTED, "fitted_at": ""}},
+            {"version": 1, "model": {k: v for k, v in _FITTED.items() if k != "idle_s"}},
+            {"version": 1, "model": {**_FITTED, "ping_ms": "2"}},
+            {"version": 1, "model": {**_FITTED, "ping_ms": True}},
+            {"version": 1, "model": {**_FITTED, "fit_scans": None}},
+        ],
+    )
+    def test_malformed_means_no_model_with_a_reason(self, tmp_path: Path, payload: object) -> None:
+        loaded = self._load(tmp_path, payload)
+        assert loaded.model is None
+        assert loaded.reason
+
+    def test_non_finite_field_means_no_model(self, tmp_path: Path) -> None:
         path = tmp_path / "model.json"
-        path.write_text(json.dumps({"version": 2, "model": None}))
-        with pytest.raises(ValueError, match="version"):
-            load_model(path)
+        path.write_text(json.dumps({"version": 1, "model": {**_FITTED, "ping_ms": float("nan")}}))
+        loaded = load_model(path)
+        assert loaded.model is None
+        assert loaded.reason is not None and "ping_ms" in loaded.reason
+
+    def test_invalid_json_means_no_model(self, tmp_path: Path) -> None:
+        path = tmp_path / "model.json"
+        path.write_text("{")
+        assert load_model(path).model is None
+
+    def test_reason_feeds_the_skipped_comparison(self) -> None:
+        comparison = compute_replay(
+            _many(50), None, RESAMPLES, no_model_reason="the model file version is unsupported"
+        ).comparison
+        assert comparison.skipped_reason == "the model file version is unsupported"
 
 
 class TestComputeReplay:

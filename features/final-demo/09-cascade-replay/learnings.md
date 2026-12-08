@@ -21,3 +21,6 @@
 - Rows with a null `phone_found`/`server_found` or `known_objects` of 0 still pass `read_calibration_scans`, so they count as left out in the replay; the too-few test confirms no findings directory is created.
 
 - B1/S1: `read_calibration_scans` filters nulls in SQL, so left-out must be computed against a separate `COUNT(*)` of all calibration rows (`count_calibration_scans` in `run.py`), passed to `compute_replay` as `calibration_total`. The held-out set must split the raw reader frame at `int(len * FIT_FRACTION)` before the usable filter, otherwise it drifts from the fit's test scans whenever a row is left out.
+
+- `load_model` now returns `LoadedModel(model, reason)`, mirroring `parseRoundTripModel`: a missing key, wrong version, null model, bad or non-finite field (bools excluded) or invalid JSON is "no model" with a reason that flows through `compute_replay(no_model_reason=...)` into `skipped_reason`. It never raises on content.
+- Adding the always-server budget-met line to the figure is covered by a label check on the axes lines, not by pixel comparison.

@@ -86,7 +86,7 @@ def _comparison_lines(results: ReplayResults) -> list[str]:
     return [
         f"The latest {comparison.held_out_scans} scans, which the model was not fitted on.",
         "",
-        "### Recorded estimate",
+        "### Recorded estimate (ping + allowance)",
         "",
         *_budget_table(comparison.recorded),
         "### Fitted model",
@@ -96,7 +96,7 @@ def _comparison_lines(results: ReplayResults) -> list[str]:
 
 
 def build_report(results: ReplayResults, first_scan_at: str, last_scan_at: str) -> str:
-    """The findings markdown for `results`; the scan times come from the raw scans."""
+    """The findings markdown for `results`; the times are the first and last usable scans."""
     lines = [
         "# Cascade replay",
         "",
@@ -123,7 +123,8 @@ def build_report(results: ReplayResults, first_scan_at: str, last_scan_at: str) 
         *_comparison_lines(results),
         "## Caveats",
         "",
-        "- The recorded estimate came from a run where every unsure scan offloaded.",
+        "- The recorded estimate came from a run where every unsure scan was offloaded.",
+        "  Under a budget, fewer real round trips would have fed the estimate.",
         "- All scans come from one network.",
         "- The fitted model was fitted on the other 80% of these scans.",
         "",
@@ -165,6 +166,13 @@ def render_figure(results: ReplayResults) -> Figure:
         color=SERVER_COLOUR,
         linestyle=":",
         label="Always server: objects found",
+    )
+    ax.plot(
+        budgets,
+        [100 * row.share for row in results.always_server.met],
+        linestyle=":",
+        color=MET_COLOUR,
+        label="Always server: budget met",
     )
     ax.set_xlabel("Latency budget (ms)")
     ax.set_ylabel("Share of scans or objects (%)")

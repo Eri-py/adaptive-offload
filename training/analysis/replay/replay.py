@@ -7,6 +7,7 @@ replayed under any budget. All functions are pure over a scan DataFrame shaped l
 """
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -164,14 +165,10 @@ def _column_share(column: int) -> Statistic:
     return lambda rows: _share(rows, column)
 
 
-def _interval(rows: Floats, statistic: Statistic, seed: int, resamples: int) -> Interval | None:
-    return bootstrap_ci(rows, statistic, seed=seed, resamples=resamples)
-
-
 def _baseline(waits: Floats, rows: Floats, seed: int, resamples: int) -> Baseline:
     return Baseline(
         found=_found_share(rows),
-        found_ci=_interval(rows, _found_share, seed, resamples),
+        found_ci=bootstrap_ci(rows, _found_share, seed, resamples),
         median_wait_ms=float(np.median(waits)),
         p90_wait_ms=float(np.percentile(waits, 90)),
     )
@@ -196,13 +193,13 @@ def replay_budget(
     return BudgetResult(
         budget_ms=budget_ms,
         offload=_share(rows, _ESCALATED),
-        offload_ci=_interval(rows, _column_share(_ESCALATED), _SEED_OFFLOAD, resamples),
+        offload_ci=bootstrap_ci(rows, _column_share(_ESCALATED), _SEED_OFFLOAD, resamples),
         met=None if budget_ms is None else _share(rows, _MET),
         met_ci=None
         if budget_ms is None
-        else _interval(rows, _column_share(_MET), _SEED_MET, resamples),
+        else bootstrap_ci(rows, _column_share(_MET), _SEED_MET, resamples),
         found=_found_share(rows),
-        found_ci=_interval(rows, _found_share, _SEED_FOUND, resamples),
+        found_ci=bootstrap_ci(rows, _found_share, _SEED_FOUND, resamples),
         median_wait_ms=float(np.median(waits)),
         p90_wait_ms=float(np.percentile(waits, 90)),
         calls_saved=saved,
@@ -255,19 +252,55 @@ def always_server(frame: pd.DataFrame, resamples: int = DEFAULT_RESAMPLES) -> Al
     return AlwaysServer(_baseline(waits, rows, _SEED_SERVER_FOUND, resamples), tuple(met))
 
 
-def load_model(path: Path) -> RoundTripModel | None:
-    """The app's model file: None when it ships no fitted model."""
-    payload = json.loads(path.read_text())
-    if payload.get("version") != MODEL_VERSION:
-        raise ValueError(f"{path}: unsupported model version {payload.get('version')!r}")
-    fitted = payload["model"]
-    if fitted is None:
-        return None
-    return RoundTripModel(
-        intercept_ms=float(fitted["intercept_ms"]),
-        ping_ms=float(fitted["ping_ms"]),
-        upload_kb=float(fitted["upload_kb"]),
-        idle_s=float(fitted["idle_s"]),
+@dataclass(frozen=True)
+class LoadedModel:
+    """The result of `load_model`: a model, or None with the reason there is none."""
+
+    model: RoundTripModel | None
+    reason: str | None
+
+
+_NO_MODEL = LoadedModel(None, SKIPPED_REASON)
+_MODEL_NUMBER_FIELDS = ("intercept_ms", "ping_ms", "upload_kb", "idle_s", "fit_scans", "test_scans")
+
+
+def _is_finite_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def load_model(path: Path) -> LoadedModel:
+    """The app's model file, as `parseRoundTripModel` reads it. Never raises on content.
+
+    A missing model, a wrong version or a malformed field means no model, with the
+    reason that feeds `skipped_reason`.
+    """
+    try:
+        root = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return LoadedModel(None, "the model file is not valid JSON")
+    if not isinstance(root, dict):
+        return LoadedModel(None, "the model file is not an object")
+    if root.get("version") != MODEL_VERSION:
+        return LoadedModel(None, "the model file version is unsupported")
+    raw = root.get("model")
+    if raw is None:
+        return _NO_MODEL
+    if not isinstance(raw, dict):
+        return LoadedModel(None, "the model entry is not an object")
+    fitted_at = raw.get("fitted_at")
+    if not isinstance(fitted_at, str) or fitted_at == "":
+        return LoadedModel(None, "the model is missing fitted_at")
+    for field in _MODEL_NUMBER_FIELDS:
+        if not _is_finite_number(raw.get(field)):
+            return LoadedModel(None, f"the model field {field} is missing or not a finite number")
+    return LoadedModel(
+        RoundTripModel(
+            intercept_ms=float(raw["intercept_ms"]),
+            ping_ms=float(raw["ping_ms"]),
+            upload_kb=float(raw["upload_kb"]),
+            idle_s=float(raw["idle_s"]),
+        ),
+        None,
     )
 
 
@@ -295,11 +328,14 @@ def held_out(scans: pd.DataFrame) -> pd.DataFrame:
 
 
 def compare_estimators(
-    scans: pd.DataFrame, model: RoundTripModel | None, resamples: int = DEFAULT_RESAMPLES
+    scans: pd.DataFrame,
+    model: RoundTripModel | None,
+    resamples: int = DEFAULT_RESAMPLES,
+    no_model_reason: str = SKIPPED_REASON,
 ) -> EstimatorComparison:
     tail = held_out(scans)
     if model is None:
-        return EstimatorComparison(len(tail), (), (), SKIPPED_REASON)
+        return EstimatorComparison(len(tail), (), (), no_model_reason)
     return EstimatorComparison(
         held_out_scans=len(tail),
         recorded=replay_budgets(tail, None, resamples),
@@ -313,12 +349,14 @@ def compute_replay(
     model: RoundTripModel | None,
     resamples: int = DEFAULT_RESAMPLES,
     calibration_total: int | None = None,
+    no_model_reason: str = SKIPPED_REASON,
 ) -> ReplayResults:
     """Everything the findings report, computed before anything is written.
 
     `calibration_total` counts every calibration scan, including the ones
     `read_calibration_scans` drops (no round trip, ping or idle gap); it defaults to
-    `len(scans)`. Left out is that total minus the scans used.
+    `len(scans)`. Left out is that total minus the scans used. `no_model_reason`
+    is why the estimator comparison is skipped when `model` is None.
     """
     usable = filter_usable(scans)
     frame = usable.frame
@@ -328,5 +366,5 @@ def compute_replay(
         budgets=replay_budgets(frame, None, resamples),
         always_phone=always_phone(frame, resamples),
         always_server=always_server(frame, resamples),
-        comparison=compare_estimators(scans, model, resamples),
+        comparison=compare_estimators(scans, model, resamples, no_model_reason),
     )

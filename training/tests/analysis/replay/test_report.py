@@ -77,14 +77,15 @@ def test_one_row_per_budget_with_no_budget_last() -> None:
 
 def test_caveats_appear() -> None:
     text = build_report(_results(), FIRST, LAST)
-    assert "every unsure scan offloaded" in text
+    assert "every unsure scan was offloaded" in text
+    assert "Under a budget, fewer real round trips would have fed the estimate." in text
     assert "one network" in text
     assert "other 80%" in text
 
 
 def test_comparison_lists_both_estimators() -> None:
     text = build_report(_results(), FIRST, LAST)
-    assert "### Recorded estimate" in text
+    assert "### Recorded estimate (ping + allowance)" in text
     assert "### Fitted model" in text
 
 
@@ -121,3 +122,8 @@ def test_report_file_name() -> None:
 @pytest.mark.parametrize("model", [MODEL, None])
 def test_report_ends_with_regenerate_command(model: RoundTripModel | None) -> None:
     assert "python -m analysis.replay.run" in build_report(_results(model), FIRST, LAST)
+
+
+def test_figure_draws_the_always_server_budget_met_line() -> None:
+    labels = [line.get_label() for line in render_figure(_results()).axes[0].get_lines()]
+    assert "Always server: budget met" in labels
