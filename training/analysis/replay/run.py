@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pandas as pd
 from common.db import get_engine
+from common.models import DetectionScan
 from dotenv import load_dotenv
-from sqlalchemy import Engine
+from sqlalchemy import Engine, func, select
 
 from analysis.latency.fit import (
     DEFAULT_FINDINGS_DIR,
@@ -20,7 +21,7 @@ from analysis.latency.fit import (
     ENV_PATH,
     TooFewScansError,
 )
-from analysis.latency.records import read_calibration_scans
+from analysis.latency.records import CALIBRATION_SOURCE, read_calibration_scans
 from analysis.live.metrics import DEFAULT_RESAMPLES
 from analysis.replay.replay import ReplayResults, compute_replay, filter_usable, load_model
 from analysis.replay.report import (
@@ -32,6 +33,17 @@ from analysis.replay.report import (
 )
 
 
+def count_calibration_scans(engine: Engine) -> int:
+    """Every calibration scan, including those the fit's reader drops as unmeasured."""
+    query = (
+        select(func.count())
+        .select_from(DetectionScan)
+        .where(DetectionScan.photo_source == CALIBRATION_SOURCE)
+    )
+    with engine.connect() as connection:
+        return int(connection.execute(query).scalar_one())
+
+
 def run(
     engine: Engine,
     model_path: Path,
@@ -40,7 +52,9 @@ def run(
 ) -> ReplayResults:
     """Replay, then write the findings and figure. Raises `TooFewScansError` first."""
     scans = read_calibration_scans(engine)
-    results = compute_replay(scans, load_model(model_path), resamples)
+    results = compute_replay(
+        scans, load_model(model_path), resamples, count_calibration_scans(engine)
+    )
     times = filter_usable(scans).frame["recorded_at"]
     report = build_report(
         results, pd.Timestamp(times.iloc[0]).isoformat(), pd.Timestamp(times.iloc[-1]).isoformat()

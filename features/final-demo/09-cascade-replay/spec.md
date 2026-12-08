@@ -48,7 +48,7 @@ The offload share, budget-met share and objects-found share each carry a 95% boo
 - A second table compares two estimates on the held-out scans only:
   - the recorded "ping + allowance" estimate
   - the fitted model's prediction, computed from the scan's ping, upload size and idle time with the model the app ships, floored at the ping as the app does
-- The held-out scans are the latest 20% of the usable scans, ordered the same way as the fit command orders them.
+- The held-out scans are the fit command's own test scans: the calibration scans are ordered and split at 80% exactly as the fit does, and the usable scans in the latest 20% are held out.
 - The table reports the same per-budget results for both estimates, so the model is never scored on the scans it was fitted on.
 - If the app's model file has no fitted model, the comparison is left out and the findings say why.
 
@@ -79,7 +79,7 @@ The offload share, budget-met share and objects-found share each carry a 95% boo
 - Given an unsure scan and a budget, when its predicted round trip is at most the budget minus its phone time, then it goes to the server. Otherwise it stays on the phone and waits only for the phone time.
 - Given the replay results, then each of the six budgets and "no budget" has its offload share, budget-met share (budgets with a limit only), objects-found share, median and p90 wait, and server calls saved. The three shares carry 95% bootstrap intervals.
 - Given the replay results, then always-phone and always-server are reported, and always-server includes its budget-met share for each budget.
-- Given the app ships a fitted model, then the estimator comparison covers only the latest 20% of usable scans. It reports both estimates' per-budget results, and the model's prediction is floored at the ping.
+- Given the app ships a fitted model, then the estimator comparison covers only the fit's test scans (the latest 20% of the calibration scans, usable ones only). It reports both estimates' per-budget results, and the model's prediction is floored at the ping.
 - Given the app's model file has no fitted model, then the comparison is left out and the findings say so.
 - Given the findings file, then it states the three caveats: estimate history, single network, and the model fitted on the other 80%.
 - Given two runs on the same data, then the files are identical.

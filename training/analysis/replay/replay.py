@@ -110,12 +110,17 @@ class ReplayResults:
     comparison: EstimatorComparison
 
 
-def filter_usable(scans: pd.DataFrame) -> UsableScans:
-    """Keep scans with a round trip, both found counts and ground truth above zero."""
+def _usable_rows(scans: pd.DataFrame) -> pd.DataFrame:
+    """Scans with a round trip, both found counts and ground truth above zero."""
     mask = scans[list(_REQUIRED_COLUMNS)].notna().all(axis=1)
     known = pd.to_numeric(scans["known_objects"], errors="coerce")
     mask &= (known > 0).to_numpy()
-    usable = scans[mask].reset_index(drop=True)
+    return scans[mask].reset_index(drop=True)
+
+
+def filter_usable(scans: pd.DataFrame) -> UsableScans:
+    """Keep scans with a round trip, both found counts and ground truth above zero."""
+    usable = _usable_rows(scans)
     if len(usable) < MIN_SCANS:
         raise TooFewScansError(len(usable))
     return UsableScans(usable, len(scans) - len(usable))
@@ -279,15 +284,20 @@ def predict_round_trip(model: RoundTripModel, frame: pd.DataFrame) -> Floats:
     return floored
 
 
-def held_out(frame: pd.DataFrame) -> pd.DataFrame:
-    """The latest scans the fit command never trained on."""
-    return frame.iloc[int(len(frame) * FIT_FRACTION) :].reset_index(drop=True)
+def held_out(scans: pd.DataFrame) -> pd.DataFrame:
+    """The usable scans in the fit's own test split.
+
+    `scans` is the `read_calibration_scans` frame. It is split at the fit's index
+    first, so the tail is exactly what the fit scored on; only then are unusable
+    scans dropped from it.
+    """
+    return _usable_rows(scans.iloc[int(len(scans) * FIT_FRACTION) :])
 
 
 def compare_estimators(
-    frame: pd.DataFrame, model: RoundTripModel | None, resamples: int = DEFAULT_RESAMPLES
+    scans: pd.DataFrame, model: RoundTripModel | None, resamples: int = DEFAULT_RESAMPLES
 ) -> EstimatorComparison:
-    tail = held_out(frame)
+    tail = held_out(scans)
     if model is None:
         return EstimatorComparison(len(tail), (), (), SKIPPED_REASON)
     return EstimatorComparison(
@@ -299,16 +309,24 @@ def compare_estimators(
 
 
 def compute_replay(
-    scans: pd.DataFrame, model: RoundTripModel | None, resamples: int = DEFAULT_RESAMPLES
+    scans: pd.DataFrame,
+    model: RoundTripModel | None,
+    resamples: int = DEFAULT_RESAMPLES,
+    calibration_total: int | None = None,
 ) -> ReplayResults:
-    """Everything the findings report, computed before anything is written."""
+    """Everything the findings report, computed before anything is written.
+
+    `calibration_total` counts every calibration scan, including the ones
+    `read_calibration_scans` drops (no round trip, ping or idle gap); it defaults to
+    `len(scans)`. Left out is that total minus the scans used.
+    """
     usable = filter_usable(scans)
     frame = usable.frame
     return ReplayResults(
         used=len(frame),
-        left_out=usable.left_out,
+        left_out=(len(scans) if calibration_total is None else calibration_total) - len(frame),
         budgets=replay_budgets(frame, None, resamples),
         always_phone=always_phone(frame, resamples),
         always_server=always_server(frame, resamples),
-        comparison=compare_estimators(frame, model, resamples),
+        comparison=compare_estimators(scans, model, resamples),
     )

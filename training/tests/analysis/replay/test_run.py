@@ -40,6 +40,7 @@ def _insert(engine: Engine, usable: int) -> None:
         _calibration(usable, known_objects=0),
         _calibration(usable + 1, server_found=None),
         _calibration(usable + 2, phone_found=None),
+        _calibration(usable + 3, server_round_trip_ms=None),
         _scan(START + timedelta(hours=1), photo_source="camera", server_round_trip_ms=300.0),
     ]
     with Session(engine) as session:
@@ -63,9 +64,9 @@ def test_run_writes_findings_and_is_reproducible(postgres_engine: Engine, tmp_pa
     run(postgres_engine, model, second_dir, RESAMPLES)
 
     assert results.used == USABLE
-    assert results.left_out == 3
+    assert results.left_out == 4
     report = (first_dir / REPORT_FILE).read_text()
-    assert "- Left out: 3" in report
+    assert "- Left out: 4" in report
     assert "2026-12-01T10:00:00+00:00 to 2026-12-01T10:33:00+00:00" in report
     for name in (REPORT_FILE, FIGURE_FILE):
         assert (first_dir / name).read_bytes() == (second_dir / name).read_bytes()

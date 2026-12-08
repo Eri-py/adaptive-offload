@@ -58,7 +58,7 @@ The diff matches the plan's Files Changed table exactly: four new source files a
 - **File:** `training/analysis/replay/run.py:222`, `training/analysis/replay/replay.py:121`
 - **Issue:** `read_calibration_scans` filters out `server_round_trip_ms IS NULL` (and null `ping_ms`/`idle_ms`) in SQL (`analysis/latency/records.py:19-24`). So `left_out = len(scans) - len(usable)` never includes those calibration scans. The spec AC says they must be "left out and counted as left out", and the findings' "Left out: 0" may undercount. Rows with null ping/idle are also dropped silently, even though the spec's usable criteria do not mention them.
 - **Fix:** Count every calibration scan, for example with a `COUNT(*)` over `photo_source = 'calibration'` or a sibling query that returns all calibration rows. Report `left_out = total_calibration - used`. Add an integration-test row with `server_round_trip_ms=None` and assert that it shows up in the left-out count.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S1: count every left-out calibration scan; hold out the fit's own test scans"
 
 ## Suggestions
 
@@ -67,21 +67,21 @@ The diff matches the plan's Files Changed table exactly: four new source files a
 - **File:** `training/analysis/replay/replay.py:282-284`
 - **Issue:** `held_out` splits the *replay-usable* frame at `int(n * 0.8)`. The fit split the *`read_calibration_scans`* frame, which has no found-count or ground-truth filter. If any row is left out for a found count or ground truth, the two `n`s differ, and the replay's "held-out" tail can include scans the model was fitted on. That would break the spec's guarantee that "the model is never scored on the scans it was fitted on". The real data has 0 left out, so today's numbers are unaffected.
 - **Fix:** Split the raw `read_calibration_scans` frame at `int(len(raw) * FIT_FRACTION)` first (the fit's exact split), then apply the usable filter to the tail. Another option is to cross-check against the model file's `fit_scans`/`fitted_at`. Add a test where a left-out row sits in the fit portion.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address B1 and S1: count every left-out calibration scan; hold out the fit's own test scans"
 
 #### S2 — The first caveat drops its explanatory sentence
 
 - **File:** `training/analysis/replay/report.py:126`
 - **Issue:** The spec's caveat is "The recorded estimate came from a run where every unsure scan was offloaded. Under a budget, fewer real round trips would have fed the estimate." Only the first half is written, so a reader of the A8 report does not learn why the offload-all run matters.
 - **Fix:** Append "Under a budget, fewer real round trips would have fed the estimate." to that bullet, and extend `test_caveats_appear` to check for it.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 #### S3 — The figure has no always-server budget-met reference
 
 - **File:** `training/analysis/replay/report.py:138-174`
 - **Issue:** The figure draws the cascade's budget-met curve but only the found-share baselines. The spec asks for the always-phone and always-server levels as reference. The most telling comparison is cascade budget-met against always-server budget-met: on the real data at 500 ms that is 80% against 63%. That comparison is only in the table.
 - **Fix:** Plot `results.always_server.met` as a second dashed or dotted line in `MET_COLOUR` or `SERVER_COLOUR`, labelled "Always server: budget met". Always-phone's budget met can be noted in the legend or skipped.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 ## Nitpicks
 
@@ -90,28 +90,28 @@ The diff matches the plan's Files Changed table exactly: four new source files a
 - **File:** `training/analysis/replay/report.py:99`
 - **Issue:** The docstring says "the scan times come from the raw scans", but `run.py:224` passes the first and last *usable* scan times.
 - **Fix:** Change it to "the first and last usable scan times", or drop the clause.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 #### N2 — The comparison table's label does not name the estimate the spec describes
 
 - **File:** `training/analysis/replay/report.py:89`
 - **Issue:** The spec calls the recorded estimate "ping + allowance". The heading "Recorded estimate" does not tell the A8 reader what that estimate was.
 - **Fix:** Use "### Recorded estimate (ping + allowance)".
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 #### N3 — `load_model` is stricter than the app's parser
 
 - **File:** `training/analysis/replay/replay.py:253-266`
 - **Issue:** `parseRoundTripModel` (`roundTripModel.ts:67-97`) treats a missing `model` key, a wrong version or a non-finite field as "no model". The Python version raises `KeyError` or `ValueError` instead. This is harmless at the prototype bar, but it is not a mirror.
 - **Fix:** Either return `None` with a reason in those cases, which would match the app and feed `skipped_reason`, or add a one-line comment saying the strictness is deliberate.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 #### N4 — `_interval` is a pass-through wrapper
 
 - **File:** `training/analysis/replay/replay.py:162-163`
 - **Issue:** `_interval` only forwards to `bootstrap_ci` with the same arguments, which adds a layer and nothing else. `always_server` already calls `bootstrap_ci` directly (`replay.py:247`), so the two styles are mixed.
 - **Fix:** Call `bootstrap_ci(rows, statistic, seed=..., resamples=...)` directly and delete `_interval`.
-- **Decision:** — _(pending)_
+- **Decision:** Accepted — addressed in "Address S2, S3 and N1–N4: replay report and model loading fixes"
 
 ## Tests
 

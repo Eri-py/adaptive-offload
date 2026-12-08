@@ -19,3 +19,5 @@
 - `run` reads the time range from `filter_usable(scans).frame["recorded_at"]` (first and last usable scan), not the raw scans, and passes ISO strings to `build_report`; `filter_usable` is called twice (once inside `compute_replay`), which is cheap.
 - `DEFAULT_RESAMPLES` lives in `analysis.live.metrics`; mypy rejects importing it via `analysis.replay.replay` (not re-exported).
 - Rows with a null `phone_found`/`server_found` or `known_objects` of 0 still pass `read_calibration_scans`, so they count as left out in the replay; the too-few test confirms no findings directory is created.
+
+- B1/S1: `read_calibration_scans` filters nulls in SQL, so left-out must be computed against a separate `COUNT(*)` of all calibration rows (`count_calibration_scans` in `run.py`), passed to `compute_replay` as `calibration_total`. The held-out set must split the raw reader frame at `int(len * FIT_FRACTION)` before the usable filter, otherwise it drifts from the fit's test scans whenever a row is left out.

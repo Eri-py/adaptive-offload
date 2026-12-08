@@ -223,6 +223,14 @@ class TestHeldOut:
         assert len(tail) == 50 - int(50 * FIT_FRACTION)
         assert tail["server_round_trip_ms"].tolist() == list(range(40, 50))
 
+    def test_split_precedes_the_usable_filter(self) -> None:
+        rows = [_scan(server_round_trip_ms=float(i)) for i in range(50)]
+        rows[3] = _scan(server_round_trip_ms=3.0, known_objects=0.0)  # fit portion
+        rows[45] = _scan(server_round_trip_ms=45.0, known_objects=0.0)  # test portion
+        tail = held_out(_frame(rows))
+        # Split at the raw index 40, as the fit does, not at 80% of the 48 usable scans.
+        assert tail["server_round_trip_ms"].tolist() == [40.0, 41, 42, 43, 44, 46, 47, 48, 49]
+
     def test_comparison_covers_only_the_tail(self) -> None:
         frame = _many(50)
         model = RoundTripModel(0.0, 0.0, 0.0, 0.0)
@@ -290,6 +298,11 @@ class TestComputeReplay:
         assert result.left_out == 1
         assert [b.budget_ms for b in result.budgets] == list(BUDGETS_MS)
         assert BUDGETS_MS[-1] is None
+
+    def test_calibration_total_counts_scans_the_reader_dropped(self) -> None:
+        result = compute_replay(_many(50), None, RESAMPLES, calibration_total=53)
+        assert result.used == 50
+        assert result.left_out == 3
 
     def test_same_input_gives_equal_results(self) -> None:
         model = RoundTripModel(90.0, 0.8, 0.9, 14.0)
